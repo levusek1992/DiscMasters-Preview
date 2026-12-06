@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>DiscMasters — Mobile 3D Emulator (Krok 1)</title>
+  <title>DiscMasters — 3D Mobile Emulator</title>
   <style>
     :root {
       --bg: #070b14;
@@ -44,9 +44,7 @@
       font-size: 13px;
       z-index: 20;
     }
-    .emu-brand {
-      display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: 0.5px;
-    }
+    .emu-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: 0.6px; }
     .emu-badge {
       background: linear-gradient(135deg, var(--cyan), #0077ff);
       color: #03101d; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 6px;
@@ -60,7 +58,7 @@
     .emu-btn:hover { background: #1e3157; border-color: var(--cyan); }
     .emu-btn.active { background: rgba(0, 229, 255, 0.18); border-color: var(--cyan); color: var(--cyan); }
 
-    /* Phone Bezel (Landscape Mobile Emulator) */
+    /* Phone Bezel */
     .phone-frame {
       position: relative;
       width: min(1100px, 95vw);
@@ -97,8 +95,87 @@
       touch-action: none;
     }
     .phone-frame.fullscreen .screen { border-radius: 0; }
-
     canvas { display: block; width: 100%; height: 100%; }
+
+    /* MAIN MENU OVERLAY */
+    .menu-overlay {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: radial-gradient(circle at 50% 45%, rgba(7, 14, 30, 0.45) 0%, rgba(4, 8, 18, 0.86) 100%);
+      backdrop-filter: blur(4px);
+      z-index: 30;
+      padding: 16px;
+      transition: opacity 0.22s ease;
+    }
+    .menu-overlay.hidden { opacity: 0; pointer-events: none; }
+
+    .menu-card {
+      width: min(680px, 94%);
+      background: rgba(10, 18, 36, 0.88);
+      border: 1px solid rgba(0, 229, 255, 0.35);
+      border-radius: 20px;
+      padding: 18px 24px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .menu-header { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 10px; }
+    .menu-title {
+      font-size: clamp(22px, 3.2vw, 32px); font-weight: 900; letter-spacing: 2px;
+      background: linear-gradient(90deg, #00e5ff, #ffffff, #ff2a6d);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .menu-sub { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.2px; }
+
+    .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .menu-section {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .menu-section-title { font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+    .choice-row { display: flex; gap: 8px; }
+    .choice-btn {
+      flex: 1;
+      background: rgba(20, 32, 58, 0.8);
+      border: 1.5px solid rgba(255,255,255,0.14);
+      border-radius: 10px;
+      padding: 8px 10px;
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+    .choice-btn:hover { border-color: rgba(0,229,255,0.6); }
+    .choice-btn.selected {
+      background: rgba(0, 229, 255, 0.16);
+      border-color: var(--cyan);
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.25);
+    }
+    .choice-btn.selected.pink {
+      background: rgba(255, 42, 109, 0.18);
+      border-color: var(--pink);
+      box-shadow: 0 0 14px rgba(255, 42, 109, 0.25);
+    }
+    .choice-name { font-size: 13px; font-weight: 800; display: block; }
+    .choice-desc { font-size: 10px; color: var(--muted); display: block; margin-top: 2px; }
+
+    .menu-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .play-btn {
+      background: linear-gradient(135deg, #00e5ff, #008cff);
+      color: #04111f;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 34px;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 1.4px;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(0, 229, 255, 0.45);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .play-btn:hover { transform: scale(1.03); box-shadow: 0 0 30px rgba(0, 229, 255, 0.7); }
+    .play-btn:active { transform: scale(0.97); }
 
     /* In-Game HUD */
     .hud-top {
@@ -112,8 +189,9 @@
       pointer-events: none;
       z-index: 10;
     }
-    .score-box { display: flex; flex-direction: column; align-items: center; min-width: 72px; }
-    .score-label { font-size: 10px; letter-spacing: 1px; font-weight: 700; opacity: 0.8; }
+    .hud-hidden { opacity: 0; pointer-events: none !important; }
+    .score-box { display: flex; flex-direction: column; align-items: center; min-width: 78px; }
+    .score-label { font-size: 10px; letter-spacing: 1px; font-weight: 700; opacity: 0.85; }
     .score-val { font-size: 26px; font-weight: 900; line-height: 1.05; }
     .alpha-col { color: var(--cyan); text-shadow: 0 0 12px rgba(0,229,255,0.5); }
     .bravo-col { color: var(--pink); text-shadow: 0 0 12px rgba(255,42,109,0.5); }
@@ -126,22 +204,18 @@
     .rally-pot { font-size: 16px; font-weight: 800; color: var(--gold); }
     .rally-sub { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.7px; }
 
-    /* Super Meter */
-    .super-wrap {
-      position: absolute; top: 12px; left: 16px;
-      width: 140px; pointer-events: none; z-index: 10;
-    }
+    .super-wrap { position: absolute; top: 12px; left: 16px; width: 140px; pointer-events: none; z-index: 10; }
     .super-label { font-size: 10px; font-weight: 800; letter-spacing: 1px; color: var(--gold); margin-bottom: 3px; }
-    .super-bar-bg {
-      width: 100%; height: 8px; background: rgba(255,255,255,0.12); border-radius: 6px; overflow: hidden;
-    }
-    .super-bar-fill {
-      height: 100%; width: 0%;
-      background: linear-gradient(90deg, #00e5ff, #ffd166, #ff6b00);
-      transition: width 0.12s ease;
-    }
+    .super-bar-bg { width: 100%; height: 8px; background: rgba(255,255,255,0.12); border-radius: 6px; overflow: hidden; }
+    .super-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #00e5ff, #ffd166, #ff6b00); transition: width 0.12s ease; }
 
-    /* Banner Overlay (PERFECT! / GOAL! / SERVE) */
+    .hud-menu-btn {
+      position: absolute; top: 12px; right: 16px; z-index: 15;
+      background: rgba(10, 18, 36, 0.75); color: #fff; border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 10px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .hud-menu-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+
     .center-banner {
       position: absolute; top: 36%; left: 50%; transform: translate(-50%, -50%) scale(0.9);
       font-size: clamp(22px, 3.6vw, 42px); font-weight: 900; letter-spacing: 2px;
@@ -152,54 +226,35 @@
     }
     .center-banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 
-    /* Touch Controls Overlay (Landscape Mobile) */
-    .touch-layer {
-      position: absolute; inset: 0; pointer-events: none; z-index: 11;
-    }
+    /* Touch Controls */
+    .touch-layer { position: absolute; inset: 0; pointer-events: none; z-index: 11; }
     .touch-layer.hidden { display: none; }
 
     .joystick-zone {
       position: absolute; left: 24px; bottom: 22px;
-      width: 132px; height: 132px;
-      border-radius: 50%;
+      width: 132px; height: 132px; border-radius: 50%;
       background: rgba(0, 229, 255, 0.08);
       border: 2px solid rgba(0, 229, 255, 0.35);
-      pointer-events: auto;
-      touch-action: none;
+      pointer-events: auto; touch-action: none;
     }
     .joystick-knob {
       position: absolute; left: 50%; top: 50%;
-      width: 54px; height: 54px; margin-left: -27px; margin-top: -27px;
-      border-radius: 50%;
+      width: 54px; height: 54px; margin-left: -27px; margin-top: -27px; border-radius: 50%;
       background: radial-gradient(circle at 35% 35%, #7df5ff, #0099cc);
-      box-shadow: 0 0 18px rgba(0, 229, 255, 0.6);
-      pointer-events: none;
+      box-shadow: 0 0 18px rgba(0, 229, 255, 0.6); pointer-events: none;
     }
 
-    .action-pad {
-      position: absolute; right: 20px; bottom: 18px;
-      width: 210px; height: 155px;
-      pointer-events: none;
-    }
+    .action-pad { position: absolute; right: 20px; bottom: 18px; width: 210px; height: 155px; pointer-events: none; }
     .touch-btn {
-      position: absolute;
-      border-radius: 50%;
+      position: absolute; border-radius: 50%;
       display: flex; align-items: center; justify-content: center; flex-direction: column;
-      font-weight: 800; font-size: 11px; letter-spacing: 0.4px;
-      color: #fff;
+      font-weight: 800; font-size: 11px; letter-spacing: 0.4px; color: #fff;
       border: 2px solid rgba(255,255,255,0.35);
-      background: rgba(12, 22, 42, 0.62);
-      backdrop-filter: blur(4px);
-      pointer-events: auto;
-      touch-action: none;
-      cursor: pointer;
+      background: rgba(12, 22, 42, 0.62); backdrop-filter: blur(4px);
+      pointer-events: auto; touch-action: none; cursor: pointer;
       transition: transform 0.08s ease, background 0.08s ease;
     }
-    .touch-btn:active, .touch-btn.pressed {
-      transform: scale(0.92);
-      background: rgba(0, 229, 255, 0.45);
-      border-color: #fff;
-    }
+    .touch-btn:active, .touch-btn.pressed { transform: scale(0.92); background: rgba(0, 229, 255, 0.45); border-color: #fff; }
     .btn-throw { right: 12px; bottom: 10px; width: 78px; height: 78px; background: rgba(0, 190, 255, 0.35); border-color: var(--cyan); font-size: 13px; }
     .btn-lob   { right: 98px; bottom: 52px; width: 60px; height: 60px; background: rgba(255, 196, 0, 0.28); border-color: var(--gold); }
     .btn-slide { right: 102px; bottom: -2px; width: 58px; height: 58px; background: rgba(255, 42, 109, 0.28); border-color: var(--pink); }
@@ -207,8 +262,7 @@
     .btn-cr    { right: 8px;  bottom: 98px;  width: 46px; height: 46px; font-size: 10px; }
 
     .controls-hint {
-      width: min(1140px, 96vw);
-      margin-top: 8px;
+      width: min(1140px, 96vw); margin-top: 8px;
       display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
       font-size: 12px; color: var(--muted);
     }
@@ -217,7 +271,6 @@
       background: #17233c; border: 1px solid #2e456e; color: #dbe9ff; font-family: monospace; font-size: 11px;
     }
 
-    /* Native edge-to-edge layout on real mobile phones in landscape */
     @media (pointer: coarse), (max-height: 540px) {
       .emu-toolbar { width: 100vw; margin: 0; border-radius: 0; padding: 4px 10px; font-size: 11px; }
       .emu-btn { padding: 3px 8px; font-size: 11px; }
@@ -228,6 +281,7 @@
       .phone-frame::before { display: none; }
       .screen { border-radius: 0; }
       .controls-hint { display: none; }
+      .menu-card { padding: 12px 16px; gap: 8px; }
     }
   </style>
 </head>
@@ -235,11 +289,10 @@
   <div class="emu-toolbar">
     <div class="emu-brand">
       <span>DISCMASTERS</span>
-      <span class="emu-badge">KROK 1 • 3D EMULATOR</span>
+      <span class="emu-badge">3D ARENA + POSTACIE</span>
     </div>
     <div class="emu-controls">
-      <button id="btnModeBot" class="emu-btn active">1v1 vs Bot</button>
-      <button id="btnMode2P" class="emu-btn">2P Lokalnie</button>
+      <button id="btnOpenMenu" class="emu-btn">Menu</button>
       <button id="btnTouch" class="emu-btn active">Touch HUD: ON</button>
       <button id="btnSound" class="emu-btn active">Dźwięk: ON</button>
       <button id="btnFull" class="emu-btn">Pełny ekran</button>
@@ -249,14 +302,85 @@
 
   <div id="phoneFrame" class="phone-frame">
     <div id="screen" class="screen">
-      <div class="super-wrap">
+      <!-- MAIN MENU -->
+      <div id="mainMenu" class="menu-overlay">
+        <div class="menu-card">
+          <div class="menu-header">
+            <div class="menu-title">DISCMASTERS</div>
+            <div class="menu-sub">Arcade 3D Disc Sports • Prototype</div>
+          </div>
+
+          <div class="menu-grid">
+            <div class="menu-section">
+              <div class="menu-section-title">1. Wybierz postać</div>
+              <div class="choice-row">
+                <button class="choice-btn selected" data-char="vex">
+                  <span class="choice-name">VEX</span>
+                  <span class="choice-desc">Cyber-Technik • Cyjan</span>
+                </button>
+                <button class="choice-btn" data-char="kora">
+                  <span class="choice-name">KORA</span>
+                  <span class="choice-desc">Cyber-Zawodniczka • Koral</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="menu-section">
+              <div class="menu-section-title">2. Wybierz arenę (PBR 3D)</div>
+              <div class="choice-row">
+                <button class="choice-btn selected" data-arena="neon">
+                  <span class="choice-name">Neon Stadium</span>
+                  <span class="choice-desc">Cyber-hala + bandy HEX</span>
+                </button>
+                <button class="choice-btn" data-arena="rooftop">
+                  <span class="choice-name">Sunset Rooftop</span>
+                  <span class="choice-desc">Dach wieżowca • Zachód</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="menu-section">
+              <div class="menu-section-title">3. Tryb gry</div>
+              <div class="choice-row">
+                <button class="choice-btn selected" data-mode="bot">
+                  <span class="choice-name">1v1 vs Bot</span>
+                  <span class="choice-desc">Szybki mecz z AI</span>
+                </button>
+                <button class="choice-btn" data-mode="2p">
+                  <span class="choice-name">2P Lokalnie</span>
+                  <span class="choice-desc">WASD vs Strzałki</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="menu-section">
+              <div class="menu-section-title">4. Poziom Bota</div>
+              <div class="choice-row">
+                <button class="choice-btn" data-diff="easy"><span class="choice-name">Łatwy</span></button>
+                <button class="choice-btn selected" data-diff="medium"><span class="choice-name">Średni</span></button>
+                <button class="choice-btn" data-diff="pro"><span class="choice-name">Pro</span></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="menu-footer">
+            <div style="font-size: 11px; color: var(--muted);">
+              Szybki rzut zaraz po złapaniu = <strong style="color: var(--gold);">PERFECT!</strong> • 100% paska = <strong style="color: #ff8800;">SUPER THROW</strong>
+            </div>
+            <button id="btnStartMatch" class="play-btn">GRAJ!</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- IN-GAME HUD -->
+      <div id="superWrap" class="super-wrap hud-hidden">
         <div class="super-label" id="superLabel">SUPER 0%</div>
         <div class="super-bar-bg"><div class="super-bar-fill" id="superFill"></div></div>
       </div>
 
-      <div class="hud-top">
+      <div id="hudTop" class="hud-top hud-hidden">
         <div class="score-box">
-          <span class="score-label alpha-col">TY (ALPHA)</span>
+          <span class="score-label alpha-col" id="alphaLabel">VEX (TY)</span>
           <span class="score-val alpha-col" id="scoreAlpha">0</span>
         </div>
         <div class="rally-pill">
@@ -264,14 +388,15 @@
           <span class="rally-sub" id="rallyCount">WYMIANA 0</span>
         </div>
         <div class="score-box">
-          <span class="score-label bravo-col" id="bravoLabel">BOT (BRAVO)</span>
+          <span class="score-label bravo-col" id="bravoLabel">KORA (BOT)</span>
           <span class="score-val bravo-col" id="scoreBravo">0</span>
         </div>
       </div>
 
+      <button id="hudMenuBtn" class="hud-menu-btn hud-hidden">☰ MENU</button>
       <div id="banner" class="center-banner">SERWIS!</div>
 
-      <div id="touchLayer" class="touch-layer">
+      <div id="touchLayer" class="touch-layer hud-hidden">
         <div id="joystickZone" class="joystick-zone">
           <div id="joystickKnob" class="joystick-knob"></div>
         </div>
@@ -288,11 +413,11 @@
 
   <div class="controls-hint">
     <div>
-      <strong>P1 (Klawiatura lub Dotyk):</strong>
+      <strong>P1 (Klawiatura / Dotyk):</strong>
       <span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> ruch •
-      <span class="kbd">Spacja</span> rzut (szybki po złapaniu = <strong>PERFECT!</strong>) •
-      <span class="kbd">Q</span>/<span class="kbd">E</span> podkręcenie L/P •
-      <span class="kbd">R</span> lub <span class="kbd">K</span> lob •
+      <span class="kbd">Spacja</span> rzut •
+      <span class="kbd">Q</span>/<span class="kbd">E</span> podkręcenie •
+      <span class="kbd">R</span>/<span class="kbd">K</span> lob •
       <span class="kbd">Shift</span> ślizg
     </div>
     <div>
@@ -303,42 +428,42 @@
 
   <script type="module">
     import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+    import { createArenaManager } from './arenas.js';
+    import { createCharacterRig } from './characters.js';
 
     // =========================================================================
-    // 1. MATCH CONFIG (1:1 parity with Assets/Scripts/Core/MatchConfig.cs)
+    // 1. MATCH CONFIG (1:1 parity with MatchConfig.cs)
     // =========================================================================
     const CFG = {
       dt: 1 / 60,
-      halfW: 8.5,
-      halfL: 13.0,
-      netBuffer: 1.15,
-      playerRadius: 0.72,
-      discRadius: 0.45,
-      moveSpeed: 9.2,
-      carryMult: 0.72,
-      slideSpeed: 16.5,
-      slideDuration: 0.28,
-      slideCooldown: 0.95,
-      catchRadius: 1.65,
-      slideCatchBonus: 0.65,
-      maxHold: 1.6,
-      perfectWindow: 0.22,
-      baseThrowSpeed: 19.5,
-      perfectMult: 1.28,
-      superMult: 1.45,
-      curveAccel: 22.0,
-      lobDuration: 1.12,
-      lobPeakH: 5.4,
-      discH: 1.1,
-      wallRetention: 0.94,
-      pointsToWin: 50,
-      basePts: 2,
-      maxRallyBonus: 8,
-      resetDelay: 1.45
+      halfW: 8.5, halfL: 13.0, netBuffer: 1.15,
+      playerRadius: 0.72, discRadius: 0.45,
+      moveSpeed: 9.2, carryMult: 0.72,
+      slideSpeed: 16.5, slideDuration: 0.28, slideCooldown: 0.95,
+      catchRadius: 1.65, slideCatchBonus: 0.65,
+      maxHold: 1.6, perfectWindow: 0.22,
+      baseThrowSpeed: 19.5, perfectMult: 1.28, superMult: 1.45,
+      curveAccel: 22.0, lobDuration: 1.12, lobPeakH: 5.4, discH: 1.1,
+      wallRetention: 0.94, pointsToWin: 50, basePts: 2, maxRallyBonus: 8, resetDelay: 1.45
+    };
+
+    const setup = {
+      p1Char: 'vex',
+      p2Char: 'kora',
+      arena: 'neon',
+      vsBot: true,
+      difficulty: 'medium', // easy | medium | pro
+      inMenu: true
+    };
+
+    const BOT_TUNING = {
+      easy:   { reaction: 0.38, speedCap: 0.72, holdDelay: 0.45, lobFreq: 6 },
+      medium: { reaction: 0.56, speedCap: 0.90, holdDelay: 0.24, lobFreq: 4 },
+      pro:    { reaction: 0.85, speedCap: 1.00, holdDelay: 0.14, lobFreq: 3 }
     };
 
     // =========================================================================
-    // 2. SYNTHESIZED ARCADE AUDIO (Web Audio API, zero external assets)
+    // 2. AUDIO
     // =========================================================================
     let soundEnabled = true;
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -359,17 +484,99 @@
     }
 
     // =========================================================================
-    // 3. DETERMINISTIC 2.5D SIMULATION (mirrors CourtSimulation.cs)
+    // 3. THREE.JS SCENE, ARENA MANAGER & CHARACTER RIGS
+    // =========================================================================
+    const screenEl = document.getElementById('screen');
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(45, screenEl.clientWidth / screenEl.clientHeight, 0.1, 160);
+    const baseCamPos = new THREE.Vector3(0, 16.5, -21.5);
+    camera.position.copy(baseCamPos);
+    camera.lookAt(0, 0, 1.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(screenEl.clientWidth, screenEl.clientHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    screenEl.insertBefore(renderer.domElement, screenEl.firstChild);
+
+    const arenaMgr = createArenaManager(scene, CFG);
+    arenaMgr.buildArena(setup.arena);
+
+    let playerRigs = [];
+    function rebuildCharacters() {
+      for (const r of playerRigs) scene.remove(r.root);
+      const p1Col = setup.p1Char === 'kora' ? 0xff2a6d : 0x00e5ff;
+      const p2Col = setup.p2Char === 'kora' ? 0xff2a6d : 0x00e5ff;
+      const r1 = createCharacterRig(setup.p1Char, p1Col);
+      const r2 = createCharacterRig(setup.p2Char, p2Col);
+      scene.add(r1.root, r2.root);
+      playerRigs = [r1, r2];
+
+      document.getElementById('alphaLabel').textContent = `${setup.p1Char.toUpperCase()} (TY)`;
+      document.getElementById('bravoLabel').textContent = `${setup.p2Char.toUpperCase()} (${setup.vsBot ? 'BOT' : 'P2'})`;
+    }
+
+    // Energy Disc + Shadow + Lob Reticle + Trail
+    const discGroup = new THREE.Group();
+    const discCore = new THREE.Mesh(
+      new THREE.CylinderGeometry(CFG.discRadius * 1.15, CFG.discRadius * 1.15, 0.14, 24),
+      new THREE.MeshBasicMaterial({ color: 0xffe64d })
+    );
+    const discRim = new THREE.Mesh(
+      new THREE.TorusGeometry(CFG.discRadius * 1.18, 0.07, 10, 28),
+      new THREE.MeshBasicMaterial({ color: 0xffffff })
+    );
+    discRim.rotation.x = Math.PI / 2;
+    discGroup.add(discCore, discRim);
+    const discLight = new THREE.PointLight(0xffe64d, 2.2, 9);
+    discGroup.add(discLight);
+    scene.add(discGroup);
+
+    const discShadow = new THREE.Mesh(
+      new THREE.CircleGeometry(CFG.discRadius * 1.2, 20),
+      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45 })
+    );
+    discShadow.rotation.x = -Math.PI / 2;
+    discShadow.position.y = 0.03;
+    scene.add(discShadow);
+
+    const lobReticle = new THREE.Mesh(
+      new THREE.RingGeometry(0.95, 1.25, 32),
+      new THREE.MeshBasicMaterial({ color: 0xffb703, side: THREE.DoubleSide, transparent: true, opacity: 0.88 })
+    );
+    lobReticle.rotation.x = -Math.PI / 2;
+    lobReticle.position.y = 0.05;
+    lobReticle.visible = false;
+    scene.add(lobReticle);
+
+    const trailPoints = [];
+    const trailGeo = new THREE.BufferGeometry();
+    const trailMat = new THREE.LineBasicMaterial({ color: 0xffe64d, transparent: true, opacity: 0.88 });
+    scene.add(new THREE.Line(trailGeo, trailMat));
+
+    const sparks = [];
+    const sparkGeo = new THREE.SphereGeometry(0.11, 6, 6);
+    function spawnSparks(x, y, z, color, count = 10) {
+      for (let i = 0; i < count; i++) {
+        const m = new THREE.Mesh(sparkGeo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1 }));
+        m.position.set(-x, y, z);
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 3 + Math.random() * 7;
+        scene.add(m);
+        sparks.push({ mesh: m, vx: Math.cos(ang) * spd, vy: 2 + Math.random() * 5, vz: Math.sin(ang) * spd, life: 0.35 + Math.random() * 0.25 });
+      }
+    }
+
+    // =========================================================================
+    // 4. SIMULATION STATE
     // =========================================================================
     const sim = {
-      vsBot: true,
-      phase: 'serve', // serve | live | scored | over
+      phase: 'serve',
       phaseTimer: 0,
-      scoreA: 0,
-      scoreB: 0,
-      rally: 0,
-      servingTeam: 0, // 0 = Alpha (near), 1 = Bravo (far)
-      tick: 0,
+      scoreA: 0, scoreB: 0, rally: 0, servingTeam: 0, tick: 0,
       players: [
         { idx: 0, team: 0, x: 0, z: -7.5, vx: 0, vz: 0, fx: 0, fz: 1, sliding: false, slideT: 0, slideCd: 0, sdx: 0, sdz: 1, holdT: 0, superCharge: 0, prevThrow: false, prevLob: false, prevSlide: false },
         { idx: 1, team: 1, x: 0, z:  7.5, vx: 0, vz: 0, fx: 0, fz: -1, sliding: false, slideT: 0, slideCd: 0, sdx: 0, sdz: -1, holdT: 0, superCharge: 0, prevThrow: false, prevLob: false, prevSlide: false }
@@ -395,9 +602,7 @@
     }
 
     function startRound(team) {
-      sim.servingTeam = team;
-      sim.rally = 0;
-      sim.phase = 'serve';
+      sim.servingTeam = team; sim.rally = 0; sim.phase = 'serve';
       sim.players.forEach((p, i) => {
         const zSign = i === 0 ? -1 : 1;
         p.x = 0; p.z = zSign * (CFG.halfL * 0.58);
@@ -412,18 +617,95 @@
         isPerfect: false, isSuper: false, rot: 0
       };
       trailPoints.length = 0;
-      showBanner(team === 0 ? 'TWÓJ SERWIS!' : (sim.vsBot ? 'SERWIS BOTA' : 'SERWIS P2'), team === 0 ? '#00e5ff' : '#ff2a6d', 900);
+      if (!setup.inMenu) {
+        showBanner(team === 0 ? 'TWÓJ SERWIS!' : (setup.vsBot ? 'SERWIS BOTA' : 'SERWIS P2'), team === 0 ? '#00e5ff' : '#ff2a6d', 900);
+      }
       updateHud();
     }
 
     function resetMatch() {
       sim.scoreA = 0; sim.scoreB = 0; sim.tick = 0;
       sim.players.forEach(p => p.superCharge = 0);
+      rebuildCharacters();
       startRound(0);
     }
 
+    function setMenuVisible(visible) {
+      setup.inMenu = visible;
+      document.getElementById('mainMenu').classList.toggle('hidden', !visible);
+      ['hudTop', 'superWrap', 'hudMenuBtn', 'touchLayer'].forEach(id => {
+        document.getElementById(id).classList.toggle('hud-hidden', visible);
+      });
+      if (!visible) {
+        resetMatch();
+      }
+    }
+
     // =========================================================================
-    // 4. INPUT HANDLING (Virtual Joystick + Touch Buttons + Keyboard)
+    // 5. MENU & TOOLBAR WIRING
+    // =========================================================================
+    document.querySelectorAll('[data-char]').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('[data-char]').forEach(b => b.classList.remove('selected', 'pink'));
+        btn.classList.add('selected');
+        if (btn.dataset.char === 'kora') btn.classList.add('pink');
+        setup.p1Char = btn.dataset.char;
+        setup.p2Char = setup.p1Char === 'vex' ? 'kora' : 'vex';
+        rebuildCharacters();
+      };
+    });
+
+    document.querySelectorAll('[data-arena]').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('[data-arena]').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        setup.arena = btn.dataset.arena;
+        arenaMgr.buildArena(setup.arena);
+      };
+    });
+
+    document.querySelectorAll('[data-mode]').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('[data-mode]').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        setup.vsBot = btn.dataset.mode === 'bot';
+      };
+    });
+
+    document.querySelectorAll('[data-diff]').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('[data-diff]').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        setup.difficulty = btn.dataset.diff;
+      };
+    });
+
+    document.getElementById('btnStartMatch').onclick = () => setMenuVisible(false);
+    document.getElementById('btnOpenMenu').onclick = () => setMenuVisible(true);
+    document.getElementById('hudMenuBtn').onclick = () => setMenuVisible(true);
+    document.getElementById('btnReset').onclick = () => { if (!setup.inMenu) resetMatch(); };
+
+    document.getElementById('btnTouch').onclick = e => {
+      const layer = document.getElementById('touchLayer');
+      layer.classList.toggle('hidden');
+      const on = !layer.classList.contains('hidden');
+      e.target.classList.toggle('active', on);
+      e.target.textContent = `Touch HUD: ${on ? 'ON' : 'OFF'}`;
+    };
+    document.getElementById('btnSound').onclick = e => {
+      soundEnabled = !soundEnabled;
+      e.target.classList.toggle('active', soundEnabled);
+      e.target.textContent = `Dźwięk: ${soundEnabled ? 'ON' : 'OFF'}`;
+    };
+    document.getElementById('btnFull').onclick = e => {
+      const pf = document.getElementById('phoneFrame');
+      pf.classList.toggle('fullscreen');
+      e.target.classList.toggle('active', pf.classList.contains('fullscreen'));
+      setTimeout(resize, 60);
+    };
+
+    // =========================================================================
+    // 6. INPUT HANDLING
     // =========================================================================
     const keys = new Set();
     window.addEventListener('keydown', e => { keys.add(e.code); if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault(); });
@@ -436,33 +718,19 @@
 
     function updateJoy(clientX, clientY) {
       const r = joyZone.getBoundingClientRect();
-      const cx = r.left + r.width / 2;
-      const cy = r.top + r.height / 2;
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
       const maxR = r.width * 0.38;
-      let dx = clientX - cx;
-      let dy = clientY - cy;
+      let dx = clientX - cx, dy = clientY - cy;
       const d = Math.hypot(dx, dy);
       if (d > maxR) { dx = dx / d * maxR; dy = dy / d * maxR; }
       joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
       touchState.moveX = dx / maxR;
-      touchState.moveZ = -dy / maxR; // up on screen = forward (+Z)
+      touchState.moveZ = -dy / maxR;
     }
 
-    joyZone.addEventListener('pointerdown', e => {
-      joyPointerId = e.pointerId;
-      joyZone.setPointerCapture(e.pointerId);
-      updateJoy(e.clientX, e.clientY);
-    });
-    joyZone.addEventListener('pointermove', e => {
-      if (e.pointerId === joyPointerId) updateJoy(e.clientX, e.clientY);
-    });
-    const endJoy = e => {
-      if (e.pointerId === joyPointerId) {
-        joyPointerId = null;
-        joyKnob.style.transform = 'translate(0px, 0px)';
-        touchState.moveX = 0; touchState.moveZ = 0;
-      }
-    };
+    joyZone.addEventListener('pointerdown', e => { joyPointerId = e.pointerId; joyZone.setPointerCapture(e.pointerId); updateJoy(e.clientX, e.clientY); });
+    joyZone.addEventListener('pointermove', e => { if (e.pointerId === joyPointerId) updateJoy(e.clientX, e.clientY); });
+    const endJoy = e => { if (e.pointerId === joyPointerId) { joyPointerId = null; joyKnob.style.transform = 'translate(0px, 0px)'; touchState.moveX = 0; touchState.moveZ = 0; } };
     joyZone.addEventListener('pointerup', endJoy);
     joyZone.addEventListener('pointercancel', endJoy);
 
@@ -490,31 +758,31 @@
     }
 
     function sampleP2Input() {
-      if (sim.vsBot) {
+      if (setup.vsBot) {
+        const tune = BOT_TUNING[setup.difficulty];
         const me = sim.players[1];
         const d = sim.disc;
         if (d.held && d.holder === 1) {
-          const aim = Math.sin(sim.tick * 0.085) * 0.72;
-          const doLob = (sim.rally > 0 && sim.rally % 4 === 0 && me.holdT > 0.34);
+          const aim = Math.sin(sim.tick * 0.085) * 0.75;
+          const doLob = (sim.rally > 0 && sim.rally % tune.lobFreq === 0 && me.holdT > tune.holdDelay + 0.08);
           return {
             moveX: -aim, moveZ: 0.2,
-            throw: !doLob && me.holdT > (sim.phase === 'serve' ? 0.55 : 0.24),
+            throw: !doLob && me.holdT > (sim.phase === 'serve' ? 0.52 : tune.holdDelay),
             lob: doLob,
             slide: false,
-            curveL: aim > 0.25,
-            curveR: aim < -0.25
+            curveL: aim > 0.22,
+            curveR: aim < -0.22
           };
         }
         const tx = d.isLob ? d.lobTx : (d.lastTeam === 0 ? clamp(d.x + d.vx * 0.16, -CFG.halfW + 1, CFG.halfW - 1) : 0);
         const tz = d.isLob ? d.lobTz : (d.lastTeam === 0 ? clamp(d.z + 1.8, 3.0, CFG.halfL - 1.5) : 7.8);
-        const dx = tx - me.x;
-        const dz = tz - me.z;
+        const dx = tx - me.x, dz = tz - me.z;
         const dist = Math.hypot(dx, dz);
         return {
-          moveX: clamp(-dx * 0.55, -1, 1),
-          moveZ: clamp(-dz * 0.55, -1, 1),
+          moveX: clamp(-dx * tune.reaction, -tune.speedCap, tune.speedCap),
+          moveZ: clamp(-dz * tune.reaction, -tune.speedCap, tune.speedCap),
           throw: false, lob: false, curveL: false, curveR: false,
-          slide: !d.held && d.lastTeam === 0 && dist > 2.1 && dist < 4.4 && Math.abs(d.z - me.z) < 2.2
+          slide: setup.difficulty !== 'easy' && !d.held && d.lastTeam === 0 && dist > 2.1 && dist < 4.4 && Math.abs(d.z - me.z) < 2.2
         };
       }
       const kx = (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0);
@@ -529,11 +797,12 @@
     }
 
     // =========================================================================
-    // 5. SIMULATION STEP (60 Hz)
+    // 7. SIMULATION STEP (60 Hz)
     // =========================================================================
     let camShake = 0;
 
     function stepSim() {
+      if (setup.inMenu) return;
       sim.tick++;
       const dt = CFG.dt;
       if (sim.phase === 'over') return;
@@ -545,33 +814,27 @@
 
       const inputs = [sampleP1Input(), sampleP2Input()];
 
-      // Players
       for (let i = 0; i < 2; i++) {
         const p = sim.players[i];
         const inp = inputs[i];
         if (p.slideCd > 0) p.slideCd = Math.max(0, p.slideCd - dt);
 
         const sign = p.team === 0 ? 1 : -1;
-        let mx = inp.moveX * sign;
-        let mz = inp.moveZ * sign;
+        let mx = inp.moveX * sign, mz = inp.moveZ * sign;
         const mLen = Math.hypot(mx, mz);
         if (mLen > 1) { mx /= mLen; mz /= mLen; }
 
         const holding = sim.disc.held && sim.disc.holder === p.idx;
         if (!holding && inp.slide && !p.prevSlide && !p.sliding && p.slideCd <= 0) {
-          p.sliding = true;
-          p.slideT = CFG.slideDuration;
-          p.slideCd = CFG.slideCooldown;
-          p.sdx = mLen > 0.15 ? mx : p.fx;
-          p.sdz = mLen > 0.15 ? mz : p.fz;
+          p.sliding = true; p.slideT = CFG.slideDuration; p.slideCd = CFG.slideCooldown;
+          p.sdx = mLen > 0.15 ? mx : p.fx; p.sdz = mLen > 0.15 ? mz : p.fz;
           playTone(220, 95, 0.14, 'sawtooth', 0.08);
           spawnSparks(p.x, 0.25, p.z, p.team === 0 ? 0x00e5ff : 0xff2a6d, 8);
         }
 
         if (p.sliding) {
           p.slideT -= dt;
-          p.vx = p.sdx * CFG.slideSpeed;
-          p.vz = p.sdz * CFG.slideSpeed;
+          p.vx = p.sdx * CFG.slideSpeed; p.vz = p.sdz * CFG.slideSpeed;
           if (p.slideT <= 0) p.sliding = false;
         } else {
           const spd = holding ? CFG.moveSpeed * CFG.carryMult : CFG.moveSpeed;
@@ -585,14 +848,13 @@
         else p.z = clamp(p.z, CFG.netBuffer, CFG.halfL - CFG.playerRadius);
       }
 
-      // Disc
       const d = sim.disc;
       if (d.held) {
         const h = sim.players[d.holder];
         const inp = inputs[d.holder];
         h.holdT += dt;
         const zDir = h.team === 0 ? 1 : -1;
-        d.x = h.x + (h.team === 0 ? 0.55 : -0.55);
+        d.x = h.x + (h.team === 0 ? 0.58 : -0.58);
         d.z = h.z + zDir * 0.45;
         d.h = CFG.discH;
 
@@ -609,6 +871,7 @@
           d.vz = (d.lobTz - d.lobSz) / CFG.lobDuration;
           d.spin = 0; d.isPerfect = false; d.isSuper = false;
           sim.phase = 'live';
+          playerRigs[h.idx]?.triggerThrow(true);
           playTone(320, 680, 0.22, 'sine', 0.12);
           showBanner('LOB!', '#ffd166', 650);
         } else if (throwTrig) {
@@ -618,8 +881,7 @@
 
           const rawAim = inp.moveX;
           const worldAim = clamp(h.team === 0 ? rawAim : -rawAim, -0.82, 0.82);
-          let dx = worldAim * 0.92;
-          let dz = zDir;
+          let dx = worldAim * 0.92, dz = zDir;
           const dl = Math.hypot(dx, dz); dx /= dl; dz /= dl;
 
           let spd = CFG.baseThrowSpeed;
@@ -635,18 +897,11 @@
           d.vx = dx * spd; d.vz = dz * spd; d.spin = clamp(spin, -1, 1);
           d.isLob = false; d.isPerfect = isPerfect; d.isSuper = isSuper;
           sim.phase = 'live';
+          playerRigs[h.idx]?.triggerThrow(false);
 
-          if (isSuper) {
-            playTone(180, 920, 0.26, 'sawtooth', 0.18);
-            camShake = 0.45;
-            showBanner('SUPER THROW!!', '#ff9900', 850);
-          } else if (isPerfect) {
-            playTone(460, 880, 0.16, 'triangle', 0.16);
-            camShake = 0.22;
-            showBanner('PERFECT!', '#ffd166', 650);
-          } else {
-            playTone(300, 170, 0.12, 'triangle', 0.12);
-          }
+          if (isSuper) { playTone(180, 920, 0.26, 'sawtooth', 0.18); camShake = 0.45; showBanner('SUPER THROW!!', '#ff9900', 850); }
+          else if (isPerfect) { playTone(460, 880, 0.16, 'triangle', 0.16); camShake = 0.22; showBanner('PERFECT!', '#ffd166', 650); }
+          else { playTone(300, 170, 0.12, 'triangle', 0.12); }
           updateHud();
         }
       } else {
@@ -657,10 +912,7 @@
           d.x = d.lobSx + (d.lobTx - d.lobSx) * t;
           d.z = d.lobSz + (d.lobTz - d.lobSz) * t;
           d.h = CFG.discH * (1 - t) + 4 * CFG.lobPeakH * t * (1 - t);
-          if (t >= 1) {
-            awardPoint(d.z >= 0 ? 0 : 1, 'UPADEK DYSKU!');
-            return;
-          }
+          if (t >= 1) { awardPoint(d.z >= 0 ? 0 : 1, 'UPADEK DYSKU!'); return; }
         } else {
           if (Math.abs(d.spin) > 0.01) {
             const spd = Math.hypot(d.vx, d.vz);
@@ -690,7 +942,6 @@
           if (d.z < -(CFG.halfL + CFG.discRadius)) { awardPoint(1, 'GOL!'); return; }
         }
 
-        // Catch check
         if (!d.isLob || d.h <= 2.35) {
           for (const p of sim.players) {
             if (p.team === d.lastTeam) continue;
@@ -700,6 +951,7 @@
               p.holdT = 0; p.sliding = false;
               p.superCharge = Math.min(100, p.superCharge + (d.isPerfect ? 28 : 20));
               sim.rally++;
+              playerRigs[p.idx]?.triggerCatch();
               playTone(620, 820, 0.08, 'sine', 0.13);
               spawnSparks(p.x, 1.1, p.z, p.team === 0 ? 0x00e5ff : 0xff2a6d, 10);
               updateHud();
@@ -721,6 +973,7 @@
       if (scorerTeam === 0) sim.scoreA += pts;
       else sim.scoreB += pts;
 
+      playerRigs[scorerTeam]?.triggerCelebrate();
       playTone(scorerTeam === 0 ? 440 : 220, scorerTeam === 0 ? 880 : 110, 0.35, 'triangle', 0.18);
       spawnSparks(sim.disc.x, 1.0, clamp(sim.disc.z, -CFG.halfL, CFG.halfL), scorerTeam === 0 ? 0x00e5ff : 0xff2a6d, 24);
       camShake = 0.5;
@@ -748,180 +1001,7 @@
     }
 
     // =========================================================================
-    // 6. THREE.JS STYLIZED 3D ARENA (Disc Jam Neon Vibe)
-    // =========================================================================
-    const screenEl = document.getElementById('screen');
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x060b18);
-    scene.fog = new THREE.FogExp2(0x060b18, 0.016);
-
-    const camera = new THREE.PerspectiveCamera(45, screenEl.clientWidth / screenEl.clientHeight, 0.1, 140);
-    const baseCamPos = new THREE.Vector3(0, 16.5, -21.5);
-    camera.position.copy(baseCamPos);
-    camera.lookAt(0, 0, 1.5);
-
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(screenEl.clientWidth, screenEl.clientHeight);
-    renderer.shadowMap.enabled = true;
-    screenEl.insertBefore(renderer.domElement, screenEl.firstChild);
-
-    // Lighting
-    scene.add(new THREE.AmbientLight(0x6b8cff, 0.7));
-    const dirLight = new THREE.DirectionalLight(0xffffff, 1.35);
-    dirLight.position.set(10, 24, -10);
-    dirLight.castShadow = true;
-    scene.add(dirLight);
-    const rimLightA = new THREE.PointLight(0x00e5ff, 2.2, 30);
-    rimLightA.position.set(0, 6, -12);
-    scene.add(rimLightA);
-    const rimLightB = new THREE.PointLight(0xff2a6d, 2.2, 30);
-    rimLightB.position.set(0, 6, 12);
-    scene.add(rimLightB);
-
-    // Court Floor + Neon Markings
-    const floorGeo = new THREE.BoxGeometry(CFG.halfW * 2, 0.5, CFG.halfL * 2);
-    const floorMat = new THREE.MeshStandardMaterial({ color: 0x0f1930, roughness: 0.35, metalness: 0.25 });
-    const floorMesh = new THREE.Mesh(floorGeo, floorMat);
-    floorMesh.position.y = -0.25;
-    floorMesh.receiveShadow = true;
-    scene.add(floorMesh);
-
-    const grid = new THREE.GridHelper(34, 34, 0x1e3c6e, 0x122240);
-    grid.position.y = 0.01;
-    scene.add(grid);
-
-    // End zones (Alpha cyan, Bravo pink)
-    function addLine(x, z, w, l, color) {
-      const m = new THREE.Mesh(
-        new THREE.BoxGeometry(w, 0.04, l),
-        new THREE.MeshBasicMaterial({ color })
-      );
-      m.position.set(x, 0.02, z);
-      scene.add(m);
-    }
-    addLine(0, -CFG.halfL + 0.15, CFG.halfW * 2, 0.3, 0x00e5ff);
-    addLine(0,  CFG.halfL - 0.15, CFG.halfW * 2, 0.3, 0xff2a6d);
-    addLine(0, 0, CFG.halfW * 2, 0.22, 0x00e5ff);
-
-    // Center Neon Energy Net
-    const netMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(CFG.halfW * 2, 1.15, 0.14),
-      new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.32 })
-    );
-    netMesh.position.set(0, 0.58, 0);
-    scene.add(netMesh);
-    const netTop = new THREE.Mesh(
-      new THREE.BoxGeometry(CFG.halfW * 2 + 0.4, 0.14, 0.2),
-      new THREE.MeshBasicMaterial({ color: 0x7df5ff })
-    );
-    netTop.position.set(0, 1.18, 0);
-    scene.add(netTop);
-
-    // Side Walls
-    [-1, 1].forEach(side => {
-      const wall = new THREE.Mesh(
-        new THREE.BoxGeometry(0.45, 1.5, CFG.halfL * 2),
-        new THREE.MeshStandardMaterial({ color: 0x1a2b4c, roughness: 0.3, metalness: 0.6 })
-      );
-      wall.position.set(side * (CFG.halfW + 0.22), 0.75, 0);
-      scene.add(wall);
-      const rail = new THREE.Mesh(
-        new THREE.BoxGeometry(0.5, 0.12, CFG.halfL * 2),
-        new THREE.MeshBasicMaterial({ color: 0x00e5ff })
-      );
-      rail.position.set(side * (CFG.halfW + 0.22), 1.52, 0);
-      scene.add(rail);
-    });
-
-    // Stylized Players
-    function createPlayerMesh(primaryColor) {
-      const group = new THREE.Group();
-      const body = new THREE.Mesh(
-        new THREE.CapsuleGeometry(0.52, 0.9, 8, 16),
-        new THREE.MeshStandardMaterial({ color: primaryColor, roughness: 0.25, metalness: 0.4, emissive: primaryColor, emissiveIntensity: 0.22 })
-      );
-      body.position.y = 1.05;
-      body.castShadow = true;
-      group.add(body);
-
-      const visor = new THREE.Mesh(
-        new THREE.BoxGeometry(0.68, 0.22, 0.35),
-        new THREE.MeshBasicMaterial({ color: 0xffffff })
-      );
-      visor.position.set(0, 1.48, 0.36);
-      group.add(visor);
-
-      const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.75, 0.95, 28),
-        new THREE.MeshBasicMaterial({ color: primaryColor, side: THREE.DoubleSide, transparent: true, opacity: 0.65 })
-      );
-      ring.rotation.x = -Math.PI / 2;
-      ring.position.y = 0.04;
-      group.add(ring);
-
-      scene.add(group);
-      return group;
-    }
-    const playerMeshes = [createPlayerMesh(0x00e5ff), createPlayerMesh(0xff2a6d)];
-
-    // Energy Disc + Shadow + Lob Landing Reticle + Trail
-    const discGroup = new THREE.Group();
-    const discCore = new THREE.Mesh(
-      new THREE.CylinderGeometry(CFG.discRadius * 1.15, CFG.discRadius * 1.15, 0.14, 24),
-      new THREE.MeshBasicMaterial({ color: 0xffe64d })
-    );
-    const discRim = new THREE.Mesh(
-      new THREE.TorusGeometry(CFG.discRadius * 1.18, 0.07, 10, 28),
-      new THREE.MeshBasicMaterial({ color: 0xffffff })
-    );
-    discRim.rotation.x = Math.PI / 2;
-    discGroup.add(discCore, discRim);
-    const discLight = new THREE.PointLight(0xffe64d, 2.0, 9);
-    discGroup.add(discLight);
-    scene.add(discGroup);
-
-    const discShadow = new THREE.Mesh(
-      new THREE.CircleGeometry(CFG.discRadius * 1.2, 20),
-      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.48 })
-    );
-    discShadow.rotation.x = -Math.PI / 2;
-    discShadow.position.y = 0.03;
-    scene.add(discShadow);
-
-    const lobReticle = new THREE.Mesh(
-      new THREE.RingGeometry(0.95, 1.25, 32),
-      new THREE.MeshBasicMaterial({ color: 0xffb703, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
-    );
-    lobReticle.rotation.x = -Math.PI / 2;
-    lobReticle.position.y = 0.05;
-    lobReticle.visible = false;
-    scene.add(lobReticle);
-
-    // Dynamic Disc Trail
-    const trailPoints = [];
-    const trailMax = 22;
-    const trailGeo = new THREE.BufferGeometry();
-    const trailMat = new THREE.LineBasicMaterial({ color: 0xffe64d, transparent: true, opacity: 0.85 });
-    const trailLine = new THREE.Line(trailGeo, trailMat);
-    scene.add(trailLine);
-
-    // Sparks Particle System
-    const sparks = [];
-    const sparkGeo = new THREE.SphereGeometry(0.11, 6, 6);
-    function spawnSparks(x, y, z, color, count = 10) {
-      for (let i = 0; i < count; i++) {
-        const m = new THREE.Mesh(sparkGeo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1 }));
-        m.position.set(-x, y, z);
-        const ang = Math.random() * Math.PI * 2;
-        const spd = 3 + Math.random() * 7;
-        scene.add(m);
-        sparks.push({ mesh: m, vx: Math.cos(ang) * spd, vy: 2 + Math.random() * 5, vz: Math.sin(ang) * spd, life: 0.35 + Math.random() * 0.25 });
-      }
-    }
-
-    // =========================================================================
-    // 7. TOOLBAR ACTIONS & RESIZE
+    // 8. RENDER & ANIMATION LOOP
     // =========================================================================
     const resize = () => {
       const w = screenEl.clientWidth, h = screenEl.clientHeight;
@@ -931,43 +1011,6 @@
     };
     window.addEventListener('resize', resize);
 
-    document.getElementById('btnModeBot').onclick = () => {
-      sim.vsBot = true;
-      document.getElementById('btnModeBot').classList.add('active');
-      document.getElementById('btnMode2P').classList.remove('active');
-      document.getElementById('bravoLabel').textContent = 'BOT (BRAVO)';
-      resetMatch();
-    };
-    document.getElementById('btnMode2P').onclick = () => {
-      sim.vsBot = false;
-      document.getElementById('btnMode2P').classList.add('active');
-      document.getElementById('btnModeBot').classList.remove('active');
-      document.getElementById('bravoLabel').textContent = 'P2 (BRAVO)';
-      resetMatch();
-    };
-    document.getElementById('btnTouch').onclick = e => {
-      const layer = document.getElementById('touchLayer');
-      layer.classList.toggle('hidden');
-      const on = !layer.classList.contains('hidden');
-      e.target.classList.toggle('active', on);
-      e.target.textContent = `Touch HUD: ${on ? 'ON' : 'OFF'}`;
-    };
-    document.getElementById('btnSound').onclick = e => {
-      soundEnabled = !soundEnabled;
-      e.target.classList.toggle('active', soundEnabled);
-      e.target.textContent = `Dźwięk: ${soundEnabled ? 'ON' : 'OFF'}`;
-    };
-    document.getElementById('btnFull').onclick = e => {
-      const pf = document.getElementById('phoneFrame');
-      pf.classList.toggle('fullscreen');
-      e.target.classList.toggle('active', pf.classList.contains('fullscreen'));
-      setTimeout(resize, 60);
-    };
-    document.getElementById('btnReset').onclick = resetMatch;
-
-    // =========================================================================
-    // 8. MAIN LOOP
-    // =========================================================================
     let lastTime = performance.now();
     let acc = 0;
 
@@ -975,19 +1018,24 @@
       requestAnimationFrame(animate);
       const frameDt = Math.min((now - lastTime) / 1000, 0.1);
       lastTime = now;
-      acc += frameDt;
-      while (acc >= CFG.dt) {
-        stepSim();
-        acc -= CFG.dt;
-      }
+      const tSec = now * 0.001;
 
-      // Sync Players (negate X to match Unity left-handed screen coordinates in Three.js)
+      acc += frameDt;
+      while (acc >= CFG.dt) { stepSim(); acc -= CFG.dt; }
+
+      // Sync articulated character rigs & animations
       for (let i = 0; i < 2; i++) {
         const p = sim.players[i];
-        const m = playerMeshes[i];
-        m.position.set(-p.x, 0, p.z);
-        m.rotation.y = Math.atan2(-p.fx, p.fz);
-        m.scale.set(p.sliding ? 1.15 : 1, p.sliding ? 0.55 : 1, p.sliding ? 1.35 : 1);
+        const rig = playerRigs[i];
+        if (!rig) continue;
+        rig.root.position.set(-p.x, 0, p.z);
+        rig.root.rotation.y = Math.atan2(-p.fx, p.fz);
+        rig.update(frameDt, {
+          vx: p.vx, vz: p.vz,
+          holding: sim.disc.held && sim.disc.holder === p.idx,
+          sliding: p.sliding,
+          time: tSec
+        });
       }
 
       // Sync Disc
@@ -1010,23 +1058,19 @@
         lobReticle.scale.set(pulse, pulse, 1);
       }
 
-      // Trail update
       if (!d.held) {
         trailPoints.push(new THREE.Vector3(-d.x, d.h, d.z));
-        if (trailPoints.length > trailMax) trailPoints.shift();
+        if (trailPoints.length > 22) trailPoints.shift();
       } else {
         trailPoints.length = 0;
       }
       trailGeo.setFromPoints(trailPoints);
 
-      // Sparks update
       for (let i = sparks.length - 1; i >= 0; i--) {
         const s = sparks[i];
         s.life -= frameDt;
-        if (s.life <= 0) {
-          scene.remove(s.mesh);
-          sparks.splice(i, 1);
-        } else {
+        if (s.life <= 0) { scene.remove(s.mesh); sparks.splice(i, 1); }
+        else {
           s.vy -= 14 * frameDt;
           s.mesh.position.x += s.vx * frameDt;
           s.mesh.position.y = Math.max(0.05, s.mesh.position.y + s.vy * frameDt);
@@ -1035,19 +1079,26 @@
         }
       }
 
-      // Camera shake & subtle disc tracking
-      if (camShake > 0) camShake = Math.max(0, camShake - frameDt * 2.4);
-      camera.position.set(
-        baseCamPos.x - d.x * 0.14 + (Math.random() - 0.5) * camShake,
-        baseCamPos.y + (Math.random() - 0.5) * camShake,
-        baseCamPos.z
-      );
-      camera.lookAt(-d.x * 0.08, 0, 1.5);
+      // Camera: gentle showcase orbit while in Main Menu, crisp gameplay camera during match
+      if (setup.inMenu) {
+        camera.position.set(Math.sin(tSec * 0.25) * 14, 13.5, -18.5 + Math.cos(tSec * 0.25) * 3);
+        camera.lookAt(0, 1.2, 0);
+      } else {
+        if (camShake > 0) camShake = Math.max(0, camShake - frameDt * 2.4);
+        camera.position.set(
+          baseCamPos.x - d.x * 0.14 + (Math.random() - 0.5) * camShake,
+          baseCamPos.y + (Math.random() - 0.5) * camShake,
+          baseCamPos.z
+        );
+        camera.lookAt(-d.x * 0.08, 0, 1.5);
+      }
 
       renderer.render(scene, camera);
     }
 
+    rebuildCharacters();
     startRound(0);
+    setMenuVisible(true);
     requestAnimationFrame(animate);
   </script>
 </body>
