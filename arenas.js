@@ -80,8 +80,8 @@ export function createArenaManager(scene, cfg) {
       roughnessMap: pbr.roughnessMap,
       bumpMap: pbr.bumpMap,
       bumpScale: isNeon ? 0.025 : 0.055,
-      roughness: isNeon ? 0.3 : 0.68,
-      metalness: isNeon ? 0.28 : 0.08
+      roughness: isNeon ? 0.52 : 0.72,
+      metalness: isNeon ? 0.16 : 0.06
     });
     const courtMesh = new THREE.Mesh(courtGeo, [sideMat, sideMat, topMat, sideMat, sideMat, sideMat]);
     courtMesh.position.y = -0.325;
@@ -170,24 +170,25 @@ export function createArenaManager(scene, cfg) {
       }
     });
 
-    // Live 3D Jumbotron at far end of stadium (both arenas!)
+    // Live 3D Jumbotron at far end of stadium (positioned clearly in gameplay camera view!)
     const jumboGroup = new THREE.Group();
-    jumboGroup.position.set(0, isNeon ? 8.6 : 7.6, cfg.halfL + 6.8);
-    const jumboFrame = new THREE.Mesh(new THREE.BoxGeometry(16.8, 4.4, 1.1), metalMat);
+    jumboGroup.position.set(0, isNeon ? 4.4 : 4.2, cfg.halfL + 5.4);
+    jumboGroup.rotation.x = 0.14;
+    const jumboFrame = new THREE.Mesh(new THREE.BoxGeometry(14.8, 3.6, 0.9), metalMat);
     jumboGroup.add(jumboFrame);
 
     const jumboScreen = new THREE.Mesh(
-      new THREE.PlaneGeometry(15.6, 3.6),
+      new THREE.PlaneGeometry(13.8, 3.0),
       new THREE.MeshBasicMaterial({ map: jumbotron.texture })
     );
-    jumboScreen.position.z = -0.58;
+    jumboScreen.position.z = -0.48;
     jumboScreen.rotation.y = Math.PI;
     jumboGroup.add(jumboScreen);
 
     // Support pillars for Jumbotron
-    [-6.5, 6.5].forEach(sx => {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 9, 10), metalMat);
-      leg.position.set(sx, -4.5, 0);
+    [-5.8, 5.8].forEach(sx => {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.38, 5.2, 10), metalMat);
+      leg.position.set(sx, -2.8, 0);
       jumboGroup.add(leg);
     });
     root.add(jumboGroup);
@@ -199,12 +200,8 @@ export function createArenaManager(scene, cfg) {
   }
 
   function buildNeonStadiumDecor(root, cfg, metalMat) {
-    // 4 Corner Floodlight Towers + Volumetric Light Cones!
-    const lampMat = new THREE.MeshBasicMaterial({ color: 0xe6fcff });
-    const beamMat = new THREE.MeshBasicMaterial({
-      color: 0x6beeff, transparent: true, opacity: 0.055,
-      side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending
-    });
+    // 4 Corner Floodlight Towers (crisp lamps without obscuring mid-court glare)
+    const lampMat = new THREE.MeshBasicMaterial({ color: 0xbef5ff });
 
     [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
       const tx = sx * (cfg.halfW + 4.8);
@@ -213,17 +210,10 @@ export function createArenaManager(scene, cfg) {
       pole.position.set(tx, 7.25, tz);
       root.add(pole);
 
-      const head = new THREE.Mesh(new THREE.BoxGeometry(3.0, 1.0, 0.7), lampMat);
+      const head = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.9, 0.65), lampMat);
       head.position.set(tx, 14.2, tz);
       head.lookAt(0, 0, 0);
       root.add(head);
-
-      // Volumetric light cone pointing onto court
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(5.8, 19, 16, 1, true), beamMat);
-      cone.position.set(tx * 0.52, 6.8, tz * 0.52);
-      cone.lookAt(0, 0, 0);
-      cone.rotateX(Math.PI / 2);
-      root.add(cone);
     });
 
     // Overhead Curved Stadium Arch Ribs

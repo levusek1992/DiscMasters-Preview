@@ -457,21 +457,21 @@
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 0.98;
     screenEl.insertBefore(renderer.domElement, screenEl.firstChild);
 
     // Environment Reflections (IBL) for metallic armor & glossy court sheen
     const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
-    // Post-processing UnrealBloomPass (Disc Jam signature neon glow!)
+    // Post-processing UnrealBloomPass (selective crisp glow on disc, ribbon & neons only)
     const composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));
     const bloomPass = new UnrealBloomPass(
       new THREE.Vector2(screenEl.clientWidth, screenEl.clientHeight),
-      0.52, // strength
-      0.42, // radius
-      0.74  // threshold (selective bloom on bright neons, disc, ribbon, visors)
+      0.34, // crisp strength
+      0.32, // tight radius
+      0.86  // high threshold so court surface stays razor-sharp
     );
     composer.addPass(bloomPass);
 
