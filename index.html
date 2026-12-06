@@ -124,20 +124,20 @@
     .menu-overlay.hidden { opacity: 0; pointer-events: none; }
 
     .menu-shell {
-      width: min(800px, 96%); max-height: 94%;
+      width: min(810px, 96%); max-height: 96%;
       background: linear-gradient(160deg, rgba(13, 22, 44, 0.94) 0%, rgba(7, 12, 26, 0.95) 100%);
       border: 1px solid rgba(0, 229, 255, 0.32);
       border-top: 3px solid var(--cyan);
       border-radius: 14px;
-      padding: 15px 22px;
+      padding: 11px 18px;
       box-shadow: 0 28px 70px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255,255,255,0.08);
-      display: flex; flex-direction: column; gap: 12px;
+      display: flex; flex-direction: column; gap: 8px;
       overflow-y: auto;
     }
 
     .menu-topbar {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 10px; flex-wrap: wrap;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 7px; flex-wrap: wrap;
     }
     .menu-logo {
       font-size: clamp(20px, 2.7vw, 29px); font-weight: 700; font-style: italic; letter-spacing: 2px;
@@ -161,20 +161,20 @@
       box-shadow: 0 0 18px rgba(0, 229, 255, 0.35);
     }
 
-    .tab-pane { display: none; flex-direction: column; gap: 10px; }
+    .tab-pane { display: none; flex-direction: column; gap: 7px; }
     .tab-pane.active { display: flex; animation: tabEnter 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
 
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
     .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 
     .card-box {
       background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 10px; padding: 10px 12px;
+      border-radius: 10px; padding: 7px 10px;
     }
     .sec-title {
       font-size: 10px; font-weight: 700; color: var(--cyan); text-transform: uppercase;
-      letter-spacing: 1.4px; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;
+      letter-spacing: 1.4px; margin-bottom: 5px; display: flex; align-items: center; gap: 6px;
     }
     .sec-title::before { content: ''; width: 4px; height: 11px; background: var(--red); display: inline-block; transform: skewX(-18deg); }
 
