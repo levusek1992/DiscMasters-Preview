@@ -303,6 +303,51 @@ export function createNetCounterDisplay() {
 }
 
 /**
+ * Scrolling 3-Wall Stadium LED Sponsor Ribbon Banner (like UNREAL / ICON / High Horse in Disc Jam!)
+ */
+export function createScrollingRibbonTexture() {
+  const c = makeCanvas(2048, 96);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#071019';
+  ctx.fillRect(0, 0, 2048, 96);
+
+  // Subtle green/cyan LED border rails
+  ctx.fillStyle = '#00e5ff';
+  ctx.fillRect(0, 0, 2048, 6);
+  ctx.fillStyle = '#38ff9c';
+  ctx.fillRect(0, 90, 2048, 6);
+
+  const items = [
+    { text: 'DISC MASTERS', col: '#ffffff' },
+    { text: 'PRO LEAGUE',   col: '#38ff9c' },
+    { text: 'LIVE ARENA',   col: '#00e5ff' },
+    { text: 'HYPER DISC',   col: '#ffd166' },
+    { text: 'CHAMPIONSHIP', col: '#ff4d6d' },
+    { text: 'DISC MASTERS', col: '#ffffff' },
+    { text: 'PRO LEAGUE',   col: '#38ff9c' },
+    { text: 'LIVE ARENA',   col: '#00e5ff' }
+  ];
+
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'center';
+  items.forEach((it, idx) => {
+    const cx = idx * 256 + 128;
+    ctx.fillStyle = 'rgba(255,255,255,0.06)';
+    ctx.fillRect(idx * 256 + 8, 14, 240, 68);
+    ctx.fillStyle = it.col;
+    ctx.font = 'italic 900 28px "Segoe UI", sans-serif';
+    ctx.fillText(it.text, cx, 48);
+  });
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.repeat.set(2.5, 1);
+  return tex;
+}
+
+/**
  * Iconic Trapezoidal Far Scoreboard (Red left wing / White diagonal chevron / Blue right wing)
  */
 export function createJumbotronDisplay() {

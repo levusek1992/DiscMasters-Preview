@@ -549,9 +549,9 @@
     ];
 
     const CAMERA_PRESETS = {
-      classic: { pos: [0, 16.5, -21.5], lookZ: 1.5, fov: 45 },
-      close:   { pos: [0, 12.8, -18.0], lookZ: 2.2, fov: 48 },
-      wide:    { pos: [0, 20.5, -25.2], lookZ: 1.0, fov: 44 }
+      classic: { pos: [0, 9.6, -18.8], lookY: 1.35, lookZ: 2.4, fov: 50 },
+      close:   { pos: [0, 7.6, -16.8], lookY: 1.55, lookZ: 3.0, fov: 53 },
+      wide:    { pos: [0, 14.8, -21.2], lookY: 0.4,  lookZ: 1.6, fov: 46 }
     };
 
     const CFG = {
@@ -613,7 +613,8 @@
     // =========================================================================
     const screenEl = document.getElementById('screen');
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(45, screenEl.clientWidth / screenEl.clientHeight, 0.1, 180);
+    const initialCam = CAMERA_PRESETS[setup.cameraPreset] || CAMERA_PRESETS.classic;
+    const camera = new THREE.PerspectiveCamera(initialCam.fov, screenEl.clientWidth / screenEl.clientHeight, 0.1, 180);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -1471,17 +1472,20 @@
       }
 
       if (setup.inMenu) {
-        camera.position.set(Math.sin(tSec * 0.24) * 14, 13.5, -18.5 + Math.cos(tSec * 0.24) * 3);
-        camera.lookAt(0, 1.4, 1);
+        camera.position.set(Math.sin(tSec * 0.24) * 11, 8.8, -17.5 + Math.cos(tSec * 0.24) * 2.5);
+        camera.lookAt(0, 1.8, 2);
       } else {
         const camCfg = CAMERA_PRESETS[setup.cameraPreset] || CAMERA_PRESETS.classic;
         if (camShake > 0) camShake = Math.max(0, camShake - frameDt * 2.4);
-        camera.position.set(
-          camCfg.pos[0] - d.x * 0.14 + (Math.random() - 0.5) * camShake,
-          camCfg.pos[1] + (Math.random() - 0.5) * camShake,
-          camCfg.pos[2]
-        );
-        camera.lookAt(-d.x * 0.08, 0, camCfg.lookZ);
+        const targetCamX = camCfg.pos[0] - d.x * 0.22;
+        const targetCamY = camCfg.pos[1] + (d.isLob ? 1.1 : 0);
+        const targetCamZ = camCfg.pos[2] + (sim.rally > 3 ? 0.8 : 0);
+        camera.position.x += (targetCamX - camera.position.x) * Math.min(1, frameDt * 6);
+        camera.position.y += (targetCamY - camera.position.y) * Math.min(1, frameDt * 6);
+        camera.position.z += (targetCamZ - camera.position.z) * Math.min(1, frameDt * 6);
+        camera.position.x += (Math.random() - 0.5) * camShake;
+        camera.position.y += (Math.random() - 0.5) * camShake;
+        camera.lookAt(-d.x * 0.12, camCfg.lookY ?? 1.2, camCfg.lookZ);
       }
 
       if (setup.bloomEnabled) composer.render();
