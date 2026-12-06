@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>DiscMasters — 3D Mobile Emulator</title>
+  <title>DiscMasters — 3D Arcade Disc Sports</title>
   <script type="importmap">
     {
       "imports": {
@@ -18,15 +18,16 @@
       --panel: #0e1628;
       --border: #203252;
       --cyan: #00e5ff;
-      --pink: #ff2a6d;
+      --red: #e62b3c;
+      --blue: #2668ff;
       --gold: #ffd166;
-      --text: #e6f0ff;
-      --muted: #8aa2c8;
+      --text: #eef4ff;
+      --muted: #8ea6cc;
     }
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%;
-      background: radial-gradient(circle at 50% 20%, #101c36 0%, var(--bg) 70%);
+      background: radial-gradient(circle at 50% 20%, #141c30 0%, var(--bg) 72%);
       color: var(--text);
       font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
       overflow: hidden;
@@ -36,140 +37,201 @@
     .emu-toolbar {
       width: min(1140px, 96vw);
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 8px 14px; margin-bottom: 10px;
-      background: rgba(14, 22, 40, 0.85);
+      padding: 7px 14px; margin-bottom: 8px;
+      background: rgba(14, 22, 40, 0.88);
       border: 1px solid var(--border); border-radius: 12px;
       backdrop-filter: blur(8px); font-size: 13px; z-index: 20;
     }
-    .emu-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: 0.6px; }
+    .emu-brand { display: flex; align-items: center; gap: 10px; font-weight: 900; letter-spacing: 0.8px; }
     .emu-badge {
-      background: linear-gradient(135deg, var(--cyan), #0077ff);
-      color: #03101d; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 6px;
+      background: linear-gradient(135deg, var(--red), #ff7b00);
+      color: #fff; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 6px;
     }
-    .emu-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .emu-controls { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
     .emu-btn {
       background: #15223d; color: var(--text); border: 1px solid #2b416c;
-      padding: 5px 11px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 600;
-      transition: all 0.15s ease;
+      padding: 5px 10px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 600;
+      transition: all 0.14s ease;
     }
     .emu-btn:hover { background: #1e3157; border-color: var(--cyan); }
     .emu-btn.active { background: rgba(0, 229, 255, 0.18); border-color: var(--cyan); color: var(--cyan); }
 
     .phone-frame {
       position: relative;
-      width: min(1100px, 95vw); aspect-ratio: 19.5 / 9; max-height: calc(100vh - 115px);
-      background: #060911; border-radius: 36px; padding: 12px 26px;
+      width: min(1120px, 95vw); aspect-ratio: 19.5 / 9; max-height: calc(100vh - 110px);
+      background: #060911; border-radius: 34px; padding: 11px 24px;
       border: 3px solid #253657;
-      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.75), inset 0 0 0 2px rgba(255,255,255,0.05);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.78), inset 0 0 0 2px rgba(255,255,255,0.05);
       display: flex; align-items: center; justify-content: center; transition: all 0.25s ease;
     }
     .phone-frame::before {
-      content: ''; position: absolute; left: 9px; top: 50%; transform: translateY(-50%);
-      width: 6px; height: 54px; border-radius: 4px; background: #1c2a44;
+      content: ''; position: absolute; left: 8px; top: 50%; transform: translateY(-50%);
+      width: 6px; height: 52px; border-radius: 4px; background: #1c2a44;
     }
     .phone-frame.fullscreen {
-      width: 100vw; height: calc(100vh - 54px); max-height: none; aspect-ratio: auto;
+      width: 100vw; height: calc(100vh - 50px); max-height: none; aspect-ratio: auto;
       border-radius: 0; padding: 0; border: none;
     }
     .phone-frame.fullscreen::before { display: none; }
 
     .screen {
       position: relative; width: 100%; height: 100%;
-      border-radius: 24px; overflow: hidden; background: #050a14; touch-action: none;
+      border-radius: 22px; overflow: hidden; background: #050a14; touch-action: none;
     }
     .phone-frame.fullscreen .screen { border-radius: 0; }
     canvas { display: block; width: 100%; height: 100%; }
 
-    /* MAIN MENU OVERLAY */
+    /* =====================================================================
+       MULTI-TABBED MODERN MAIN MENU
+       ===================================================================== */
     .menu-overlay {
       position: absolute; inset: 0;
       display: flex; align-items: center; justify-content: center;
-      background: radial-gradient(circle at 50% 45%, rgba(7, 14, 30, 0.35) 0%, rgba(4, 8, 18, 0.82) 100%);
+      background: radial-gradient(circle at 50% 45%, rgba(7, 12, 24, 0.36) 0%, rgba(4, 7, 16, 0.84) 100%);
       backdrop-filter: blur(3px);
-      z-index: 30; padding: 16px; transition: opacity 0.22s ease;
+      z-index: 30; padding: 14px; transition: opacity 0.2s ease;
     }
     .menu-overlay.hidden { opacity: 0; pointer-events: none; }
 
-    .menu-card {
-      width: min(680px, 94%);
-      background: rgba(10, 18, 36, 0.86);
-      border: 1px solid rgba(0, 229, 255, 0.42);
-      border-radius: 20px; padding: 18px 24px;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
-      display: flex; flex-direction: column; gap: 14px;
+    .menu-shell {
+      width: min(780px, 96%);
+      max-height: 94%;
+      background: rgba(9, 15, 30, 0.90);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 18px;
+      padding: 14px 20px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78);
+      display: flex; flex-direction: column; gap: 11px;
+      overflow-y: auto;
     }
-    .menu-header { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 10px; }
-    .menu-title {
-      font-size: clamp(22px, 3.2vw, 32px); font-weight: 900; letter-spacing: 2px;
-      background: linear-gradient(90deg, #00e5ff, #ffffff, #ff2a6d);
+
+    .menu-topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 9px; flex-wrap: wrap;
+    }
+    .menu-logo {
+      font-size: clamp(19px, 2.6vw, 27px); font-weight: 900; font-style: italic; letter-spacing: 1.5px;
+      background: linear-gradient(90deg, #ff3b4e, #ffffff 48%, #3a86ff);
       -webkit-background-clip: text; -webkit-text-fill-color: transparent;
     }
-    .menu-sub { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.2px; }
+    .tab-bar { display: flex; gap: 6px; }
+    .tab-btn {
+      background: rgba(255,255,255,0.05); color: var(--muted);
+      border: 1px solid rgba(255,255,255,0.1); border-radius: 9px;
+      padding: 6px 13px; font-size: 12px; font-weight: 800; letter-spacing: 0.6px;
+      cursor: pointer; transition: all 0.14s ease;
+    }
+    .tab-btn:hover { color: #fff; border-color: rgba(255,255,255,0.3); }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(230, 43, 60, 0.35), rgba(38, 104, 255, 0.35));
+      color: #fff; border-color: var(--cyan);
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.25);
+    }
 
-    .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .menu-section {
+    .tab-pane { display: none; flex-direction: column; gap: 10px; }
+    .tab-pane.active { display: flex; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+
+    .card-box {
       background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 12px; padding: 10px 12px;
+      border-radius: 12px; padding: 9px 11px;
     }
-    .menu-section-title { font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
-    .choice-row { display: flex; gap: 8px; }
+    .sec-title { font-size: 10px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 7px; }
+    .choice-row { display: flex; gap: 7px; }
     .choice-btn {
-      flex: 1; background: rgba(20, 32, 58, 0.82); border: 1.5px solid rgba(255,255,255,0.14);
-      border-radius: 10px; padding: 8px 10px; color: var(--text); cursor: pointer; text-align: left;
-      transition: all 0.15s ease;
+      flex: 1; background: rgba(18, 28, 52, 0.85); border: 1.5px solid rgba(255,255,255,0.13);
+      border-radius: 10px; padding: 7px 9px; color: var(--text); cursor: pointer; text-align: left;
+      transition: all 0.14s ease;
     }
-    .choice-btn:hover { border-color: rgba(0,229,255,0.65); }
+    .choice-btn:hover { border-color: rgba(0,229,255,0.6); }
     .choice-btn.selected {
-      background: rgba(0, 229, 255, 0.18); border-color: var(--cyan);
-      box-shadow: 0 0 14px rgba(0, 229, 255, 0.28);
+      background: rgba(0, 229, 255, 0.16); border-color: var(--cyan);
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.25);
     }
-    .choice-btn.selected.pink {
-      background: rgba(255, 42, 109, 0.2); border-color: var(--pink);
-      box-shadow: 0 0 14px rgba(255, 42, 109, 0.28);
-    }
-    .choice-name { font-size: 13px; font-weight: 800; display: block; }
-    .choice-desc { font-size: 10px; color: var(--muted); display: block; margin-top: 2px; }
+    .c-name { font-size: 12px; font-weight: 800; display: block; }
+    .c-sub { font-size: 10px; color: var(--muted); display: block; margin-top: 2px; }
 
-    .menu-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    /* Stat Bars inside Roster */
+    .stat-row { display: flex; align-items: center; gap: 6px; margin-top: 5px; font-size: 10px; color: var(--muted); }
+    .stat-lbl { width: 42px; font-weight: 700; }
+    .stat-track { flex: 1; height: 5px; background: rgba(255,255,255,0.12); border-radius: 4px; overflow: hidden; }
+    .stat-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, #00e5ff, #ffd166); }
+
+    /* Disc Swatch */
+    .disc-swatch {
+      width: 28px; height: 28px; border-radius: 50%; margin-bottom: 5px;
+      border: 4px solid #222938; box-shadow: 0 0 12px currentColor;
+    }
+    .color-dot { width: 16px; height: 16px; border-radius: 50%; display: inline-block; vertical-align: middle; margin-right: 6px; border: 2px solid #fff; }
+
+    /* Options Controls */
+    .opt-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 12px;
+    }
+    .opt-row:last-child { border-bottom: none; }
+    .opt-row input[type="range"] { width: 130px; accent-color: var(--cyan); cursor: pointer; }
+
+    .menu-footer {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.08);
+    }
+    .loadout-pill { font-size: 11px; color: var(--muted); }
+    .loadout-pill strong { color: #fff; }
     .play-btn {
-      background: linear-gradient(135deg, #00e5ff, #008cff);
-      color: #04111f; border: none; border-radius: 12px; padding: 11px 34px;
-      font-size: 16px; font-weight: 900; letter-spacing: 1.4px; cursor: pointer;
-      box-shadow: 0 0 24px rgba(0, 229, 255, 0.5); transition: transform 0.12s ease, box-shadow 0.12s ease;
+      background: linear-gradient(135deg, #ff3b4e, #ff8800);
+      color: #fff; border: none; border-radius: 11px; padding: 10px 32px;
+      font-size: 15px; font-weight: 900; letter-spacing: 1.5px; cursor: pointer;
+      box-shadow: 0 0 22px rgba(255, 70, 70, 0.5); transition: transform 0.12s ease;
     }
-    .play-btn:hover { transform: scale(1.03); box-shadow: 0 0 32px rgba(0, 229, 255, 0.75); }
-    .play-btn:active { transform: scale(0.97); }
+    .play-btn:hover { transform: scale(1.04); }
 
-    /* HUD */
+    /* MATCH SUMMARY MODAL */
+    .summary-card {
+      width: min(460px, 92%); text-align: center;
+      background: rgba(9, 15, 30, 0.94); border: 1.5px solid var(--gold);
+      border-radius: 18px; padding: 20px 24px; box-shadow: 0 24px 64px rgba(0,0,0,0.85);
+    }
+    .sum-title { font-size: 30px; font-weight: 900; letter-spacing: 2px; margin-bottom: 4px; }
+    .sum-score { font-size: 22px; font-weight: 800; color: var(--gold); margin-bottom: 14px; }
+    .sum-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+    .sum-stat { background: rgba(255,255,255,0.05); border-radius: 10px; padding: 8px; }
+    .sum-stat-v { font-size: 19px; font-weight: 900; color: var(--cyan); }
+    .sum-stat-l { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+
+    /* IN-GAME HUD */
     .hud-top {
-      position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+      position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
       display: flex; align-items: center; gap: 14px;
-      background: rgba(6, 12, 24, 0.74); border: 1px solid rgba(255,255,255,0.14);
-      border-radius: 14px; padding: 6px 18px; backdrop-filter: blur(6px);
+      background: rgba(6, 12, 24, 0.76); border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 14px; padding: 5px 16px; backdrop-filter: blur(6px);
       pointer-events: none; z-index: 10;
     }
     .hud-hidden { opacity: 0; pointer-events: none !important; }
     .score-box { display: flex; flex-direction: column; align-items: center; min-width: 78px; }
-    .score-label { font-size: 10px; letter-spacing: 1px; font-weight: 700; opacity: 0.85; }
-    .score-val { font-size: 26px; font-weight: 900; line-height: 1.05; }
-    .alpha-col { color: var(--cyan); text-shadow: 0 0 12px rgba(0,229,255,0.55); }
-    .bravo-col { color: var(--pink); text-shadow: 0 0 12px rgba(255,42,109,0.55); }
+    .score-label { font-size: 10px; letter-spacing: 1px; font-weight: 700; opacity: 0.9; }
+    .score-val { font-size: 24px; font-weight: 900; line-height: 1.05; }
+    .alpha-col { color: #ff5263; text-shadow: 0 0 12px rgba(255,50,70,0.5); }
+    .bravo-col { color: #5496ff; text-shadow: 0 0 12px rgba(60,130,255,0.5); }
 
     .rally-pill {
       display: flex; flex-direction: column; align-items: center;
       padding: 2px 12px; border-left: 1px solid rgba(255,255,255,0.12);
       border-right: 1px solid rgba(255,255,255,0.12);
     }
-    .rally-pot { font-size: 16px; font-weight: 800; color: var(--gold); }
-    .rally-sub { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.7px; }
+    .rally-pot { font-size: 15px; font-weight: 800; color: var(--gold); }
+    .rally-sub { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.7px; }
 
-    .super-wrap { position: absolute; top: 12px; left: 16px; width: 145px; pointer-events: none; z-index: 10; }
+    .super-wrap { position: absolute; top: 10px; left: 14px; width: 145px; pointer-events: none; z-index: 10; }
     .super-label { font-size: 10px; font-weight: 800; letter-spacing: 1px; color: var(--gold); margin-bottom: 3px; }
-    .super-bar-bg { width: 100%; height: 8px; background: rgba(255,255,255,0.12); border-radius: 6px; overflow: hidden; }
+    .super-bar-bg { width: 100%; height: 8px; background: rgba(255,255,255,0.14); border-radius: 6px; overflow: hidden; }
     .super-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #00e5ff, #ffd166, #ff6b00); transition: width 0.12s ease; }
 
     .hud-menu-btn {
-      position: absolute; top: 12px; right: 16px; z-index: 15;
+      position: absolute; top: 10px; right: 14px; z-index: 15;
       background: rgba(10, 18, 36, 0.78); color: #fff; border: 1px solid rgba(255,255,255,0.22);
       border-radius: 10px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
     }
@@ -184,46 +246,43 @@
     }
     .center-banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 
+    /* TOUCH CONTROLS */
     .touch-layer { position: absolute; inset: 0; pointer-events: none; z-index: 11; }
     .touch-layer.hidden { display: none; }
-
     .joystick-zone {
-      position: absolute; left: 24px; bottom: 22px;
-      width: 132px; height: 132px; border-radius: 50%;
+      position: absolute; left: 22px; bottom: 20px; width: 128px; height: 128px; border-radius: 50%;
       background: rgba(0, 229, 255, 0.08); border: 2px solid rgba(0, 229, 255, 0.35);
       pointer-events: auto; touch-action: none;
     }
     .joystick-knob {
-      position: absolute; left: 50%; top: 50%;
-      width: 54px; height: 54px; margin-left: -27px; margin-top: -27px; border-radius: 50%;
+      position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin-left: -26px; margin-top: -26px; border-radius: 50%;
       background: radial-gradient(circle at 35% 35%, #7df5ff, #0099cc);
       box-shadow: 0 0 18px rgba(0, 229, 255, 0.65); pointer-events: none;
     }
-
-    .action-pad { position: absolute; right: 20px; bottom: 18px; width: 210px; height: 155px; pointer-events: none; }
+    .action-pad { position: absolute; right: 18px; bottom: 16px; width: 226px; height: 160px; pointer-events: none; }
     .touch-btn {
       position: absolute; border-radius: 50%;
-      display: flex; align-items: center; justify-content: center; flex-direction: column;
-      font-weight: 800; font-size: 11px; letter-spacing: 0.4px; color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 10px; letter-spacing: 0.4px; color: #fff;
       border: 2px solid rgba(255,255,255,0.35);
-      background: rgba(12, 22, 42, 0.62); backdrop-filter: blur(4px);
+      background: rgba(12, 22, 42, 0.65); backdrop-filter: blur(4px);
       pointer-events: auto; touch-action: none; cursor: pointer;
-      transition: transform 0.08s ease, background 0.08s ease;
     }
-    .touch-btn:active, .touch-btn.pressed { transform: scale(0.92); background: rgba(0, 229, 255, 0.45); border-color: #fff; }
-    .btn-throw { right: 12px; bottom: 10px; width: 78px; height: 78px; background: rgba(0, 190, 255, 0.35); border-color: var(--cyan); font-size: 13px; }
-    .btn-lob   { right: 98px; bottom: 52px; width: 60px; height: 60px; background: rgba(255, 196, 0, 0.28); border-color: var(--gold); }
-    .btn-slide { right: 102px; bottom: -2px; width: 58px; height: 58px; background: rgba(255, 42, 109, 0.28); border-color: var(--pink); }
-    .btn-cl    { right: 64px; bottom: 104px; width: 46px; height: 46px; font-size: 10px; }
-    .btn-cr    { right: 8px;  bottom: 98px;  width: 46px; height: 46px; font-size: 10px; }
+    .touch-btn:active, .touch-btn.pressed { transform: scale(0.92); background: rgba(0, 229, 255, 0.48); border-color: #fff; }
+    .btn-throw  { right: 10px; bottom: 8px;   width: 76px; height: 76px; background: rgba(230, 43, 60, 0.45); border-color: #ff5263; font-size: 13px; }
+    .btn-lob    { right: 94px; bottom: 52px;  width: 56px; height: 56px; background: rgba(255, 196, 0, 0.3); border-color: var(--gold); }
+    .btn-slide  { right: 98px; bottom: -2px;  width: 56px; height: 56px; background: rgba(0, 190, 255, 0.3); border-color: var(--cyan); }
+    .btn-shield { right: 158px; bottom: 18px; width: 54px; height: 54px; background: rgba(155, 93, 229, 0.38); border-color: #c77dff; }
+    .btn-cl     { right: 62px; bottom: 104px; width: 44px; height: 44px; }
+    .btn-cr     { right: 8px;  bottom: 96px;  width: 44px; height: 44px; }
 
     .controls-hint {
-      width: min(1140px, 96vw); margin-top: 8px;
-      display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-      font-size: 12px; color: var(--muted);
+      width: min(1140px, 96vw); margin-top: 7px;
+      display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      font-size: 11.5px; color: var(--muted);
     }
     .kbd {
-      display: inline-block; padding: 1px 6px; border-radius: 4px;
+      display: inline-block; padding: 1px 5px; border-radius: 4px;
       background: #17233c; border: 1px solid #2e456e; color: #dbe9ff; font-family: monospace; font-size: 11px;
     }
 
@@ -237,7 +296,6 @@
       .phone-frame::before { display: none; }
       .screen { border-radius: 0; }
       .controls-hint { display: none; }
-      .menu-card { padding: 12px 16px; gap: 8px; }
     }
   </style>
 </head>
@@ -245,13 +303,10 @@
   <div class="emu-toolbar">
     <div class="emu-brand">
       <span>DISCMASTERS</span>
-      <span class="emu-badge">BLOOM • PBR • 3D RIBBON</span>
+      <span class="emu-badge">PRO EDITION</span>
     </div>
     <div class="emu-controls">
       <button id="btnOpenMenu" class="emu-btn">Menu</button>
-      <button id="btnBloom" class="emu-btn active">Bloom: ON</button>
-      <button id="btnTouch" class="emu-btn active">Touch HUD: ON</button>
-      <button id="btnSound" class="emu-btn active">Dźwięk: ON</button>
       <button id="btnFull" class="emu-btn">Pełny ekran</button>
       <button id="btnReset" class="emu-btn">Reset meczu</button>
     </div>
@@ -259,72 +314,154 @@
 
   <div id="phoneFrame" class="phone-frame">
     <div id="screen" class="screen">
-      <!-- MAIN MENU -->
+      <!-- ===============================================================
+           FULL MULTI-TABBED MAIN MENU
+           =============================================================== -->
       <div id="mainMenu" class="menu-overlay">
-        <div class="menu-card">
-          <div class="menu-header">
-            <div class="menu-title">DISCMASTERS</div>
-            <div class="menu-sub">Arcade 3D Disc Sports • HDR Bloom</div>
+        <div class="menu-shell">
+          <div class="menu-topbar">
+            <div class="menu-logo">DISCMASTERS</div>
+            <div class="tab-bar">
+              <button class="tab-btn active" data-tab="play">GRAJ</button>
+              <button class="tab-btn" data-tab="roster">ZAWODNICY (4)</button>
+              <button class="tab-btn" data-tab="custom">PERSONALIZACJA</button>
+              <button class="tab-btn" data-tab="options">OPCJE</button>
+            </div>
           </div>
 
-          <div class="menu-grid">
-            <div class="menu-section">
-              <div class="menu-section-title">1. Wybierz postać (3D GLB)</div>
-              <div class="choice-row">
-                <button class="choice-btn selected" data-char="vex">
-                  <span class="choice-name">VEX</span>
-                  <span class="choice-desc">Vanguard • Pancerz 3D</span>
-                </button>
-                <button class="choice-btn" data-char="kora">
-                  <span class="choice-name">KORA</span>
-                  <span class="choice-desc">Cyber-Striker • Zwinna</span>
-                </button>
-              </div>
-            </div>
-
-            <div class="menu-section">
-              <div class="menu-section-title">2. Wybierz arenę (PBR 3D)</div>
+          <!-- TAB 1: PLAY -->
+          <div id="tab-play" class="tab-pane active">
+            <div class="card-box">
+              <div class="sec-title">Arena 3D (podgląd na żywo w tle)</div>
               <div class="choice-row">
                 <button class="choice-btn selected" data-arena="discjam">
-                  <span class="choice-name">Disc Jam Pro</span>
-                  <span class="choice-desc">Terakota • Czerwony vs Niebieski</span>
+                  <span class="c-name">Disc Jam Pro</span>
+                  <span class="c-sub">Terakota • Pancerna siatka</span>
                 </button>
                 <button class="choice-btn" data-arena="neon">
-                  <span class="choice-name">Neon Arena</span>
-                  <span class="choice-desc">Cyber-kort • Cyjan vs Róż</span>
+                  <span class="c-name">Neon Cyber-Arena</span>
+                  <span class="c-sub">Ciemny kort • Cyjan & Róż</span>
+                </button>
+                <button class="choice-btn" data-arena="rooftop">
+                  <span class="c-name">Sunset Rooftop</span>
+                  <span class="c-sub">Dach wieżowca • Zachód</span>
                 </button>
               </div>
             </div>
 
-            <div class="menu-section">
-              <div class="menu-section-title">3. Tryb gry</div>
-              <div class="choice-row">
-                <button class="choice-btn selected" data-mode="bot">
-                  <span class="choice-name">1v1 vs Bot</span>
-                  <span class="choice-desc">Szybki mecz z AI</span>
-                </button>
-                <button class="choice-btn" data-mode="2p">
-                  <span class="choice-name">2P Lokalnie</span>
-                  <span class="choice-desc">WASD vs Strzałki</span>
-                </button>
+            <div class="grid-2">
+              <div class="card-box">
+                <div class="sec-title">Tryb rozgrywki</div>
+                <div class="choice-row">
+                  <button class="choice-btn selected" data-mode="bot">
+                    <span class="c-name">1v1 vs Bot</span>
+                    <span class="c-sub">Mecz z inteligentnym AI</span>
+                  </button>
+                  <button class="choice-btn" data-mode="2p">
+                    <span class="c-name">2P Lokalnie</span>
+                    <span class="c-sub">WASD vs Strzałki</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="card-box">
+                <div class="sec-title">Poziom Bota</div>
+                <div class="choice-row">
+                  <button class="choice-btn" data-diff="easy"><span class="c-name">Łatwy</span></button>
+                  <button class="choice-btn selected" data-diff="medium"><span class="c-name">Średni</span></button>
+                  <button class="choice-btn" data-diff="pro"><span class="c-name">Pro</span></button>
+                </div>
               </div>
             </div>
 
-            <div class="menu-section">
-              <div class="menu-section-title">4. Poziom Bota</div>
+            <div class="card-box">
+              <div class="sec-title">Długość meczu (punkty do wygranej)</div>
               <div class="choice-row">
-                <button class="choice-btn" data-diff="easy"><span class="choice-name">Łatwy</span></button>
-                <button class="choice-btn selected" data-diff="medium"><span class="choice-name">Średni</span></button>
-                <button class="choice-btn" data-diff="pro"><span class="choice-name">Pro</span></button>
+                <button class="choice-btn" data-pts="15"><span class="c-name">Szybki (15 pkt)</span></button>
+                <button class="choice-btn selected" data-pts="30"><span class="c-name">Standard (30 pkt)</span></button>
+                <button class="choice-btn" data-pts="50"><span class="c-name">Turniejowy (50 pkt)</span></button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: ROSTER (4 CHARACTERS WITH STATS) -->
+          <div id="tab-roster" class="tab-pane">
+            <div class="sec-title" style="margin-bottom: 0;">Wybierz zawodnika (każdy ma unikalne statystyki i model 3D)</div>
+            <div class="grid-4" id="rosterGrid"></div>
+          </div>
+
+          <!-- TAB 3: PERSONALIZACJA (5 DISCS + TEAM COLOR) -->
+          <div id="tab-custom" class="tab-pane">
+            <div class="card-box">
+              <div class="sec-title">Wybierz skórkę dysku i efekt plazmy (5 dysków)</div>
+              <div class="grid-5" id="discGrid"></div>
+            </div>
+            <div class="card-box">
+              <div class="sec-title">Kolor pancerza Twojej drużyny</div>
+              <div class="choice-row" id="colorGrid"></div>
+            </div>
+          </div>
+
+          <!-- TAB 4: OPTIONS (PERSISTED IN LOCALSTORAGE) -->
+          <div id="tab-options" class="tab-pane">
+            <div class="card-box">
+              <div class="opt-row">
+                <span><strong>Głośność efektów (SFX)</strong></span>
+                <input id="optSfx" type="range" min="0" max="100" value="75" />
+              </div>
+              <div class="opt-row">
+                <span><strong>Muzyka stadionu (Synthwave Beat)</strong></span>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <button id="optMusicBtn" class="emu-btn">OFF</button>
+                  <input id="optMusicVol" type="range" min="0" max="100" value="35" />
+                </div>
+              </div>
+              <div class="opt-row">
+                <span><strong>HDR Bloom (Neonowa poświata)</strong></span>
+                <button id="optBloomBtn" class="emu-btn active">ON</button>
+              </div>
+              <div class="opt-row">
+                <span><strong>Wstrząsy kamery (Camera Shake)</strong></span>
+                <button id="optShakeBtn" class="emu-btn active">ON</button>
+              </div>
+              <div class="opt-row">
+                <span><strong>Kąt kamery</strong></span>
+                <div class="choice-row" style="width:240px;">
+                  <button class="choice-btn selected" data-cam="classic" style="padding:4px 6px; text-align:center;"><span class="c-name" style="font-size:11px;">Klasyczny</span></button>
+                  <button class="choice-btn" data-cam="close" style="padding:4px 6px; text-align:center;"><span class="c-name" style="font-size:11px;">Bliski</span></button>
+                  <button class="choice-btn" data-cam="wide" style="padding:4px 6px; text-align:center;"><span class="c-name" style="font-size:11px;">Szeroki</span></button>
+                </div>
+              </div>
+              <div class="opt-row">
+                <span><strong>Sterowanie dotykowe (Touch HUD)</strong></span>
+                <button id="optTouchBtn" class="emu-btn active">ON</button>
               </div>
             </div>
           </div>
 
           <div class="menu-footer">
-            <div style="font-size: 11px; color: var(--muted);">
-              Złoty pierścień pod stopami = okno <strong style="color: var(--gold);">PERFECT!</strong> • 100% paska = <strong style="color: #ff8800;">SUPER THROW</strong>
+            <div class="loadout-pill" id="loadoutSummary">
+              Zawodnik: <strong>VEX</strong> • Dysk: <strong>Classic Plasma</strong> • Arena: <strong>Disc Jam Pro</strong>
             </div>
             <button id="btnStartMatch" class="play-btn">GRAJ!</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MATCH END SUMMARY MODAL -->
+      <div id="matchOverModal" class="menu-overlay hidden">
+        <div class="summary-card">
+          <div class="sum-title" id="sumTitle">ZWYCIĘSTWO!</div>
+          <div class="sum-score" id="sumScore">30 : 18</div>
+          <div class="sum-stats">
+            <div class="sum-stat"><div class="sum-stat-v" id="stMaxRally">0</div><div class="sum-stat-l">Najdłuższa wymiana</div></div>
+            <div class="sum-stat"><div class="sum-stat-v" id="stPerfects">0</div><div class="sum-stat-l">Perfect Throws</div></div>
+            <div class="sum-stat"><div class="sum-stat-v" id="stSupers">0</div><div class="sum-stat-l">Super Throws</div></div>
+            <div class="sum-stat"><div class="sum-stat-v" id="stShields">0</div><div class="sum-stat-l">Bloki tarczą</div></div>
+          </div>
+          <div style="display:flex; gap:10px; justify-content:center;">
+            <button id="btnRematch" class="play-btn" style="padding:9px 24px;">REWANŻ</button>
+            <button id="btnBackMenu" class="emu-btn" style="padding:9px 18px; font-size:13px;">MENU GŁÓWNE</button>
           </div>
         </div>
       </div>
@@ -362,6 +499,7 @@
           <div class="touch-btn btn-cr" data-act="curveR">R ↷</div>
           <div class="touch-btn btn-lob" data-act="lob">LOB</div>
           <div class="touch-btn btn-slide" data-act="slide">ŚLIZG</div>
+          <div class="touch-btn btn-shield" data-act="shield">BLOK</div>
           <div class="touch-btn btn-throw" data-act="throw">RZUT</div>
         </div>
       </div>
@@ -370,12 +508,11 @@
 
   <div class="controls-hint">
     <div>
-      <strong>P1 (Klawiatura / Dotyk):</strong>
-      <span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> ruch •
-      <span class="kbd">Spacja</span> rzut •
+      <strong>P1:</strong>
+      <span class="kbd">WASD</span> ruch • <span class="kbd">Spacja</span> rzut •
       <span class="kbd">Q</span>/<span class="kbd">E</span> podkręcenie •
       <span class="kbd">R</span>/<span class="kbd">K</span> lob •
-      <span class="kbd">Shift</span> ślizg
+      <span class="kbd">Shift</span> ślizg • <span class="kbd">F</span>/<span class="kbd">C</span> <strong>BLOK (tarcza)</strong>
     </div>
     <div>
       <strong>P2 (2P Lokalnie):</strong>
@@ -390,66 +527,93 @@
     import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
     import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
     import { createArenaManager } from './arenas.js';
-    import { createCharacterRig } from './characters.js';
+    import { createCharacterRig, CHARACTER_ROSTER } from './characters.js';
+    import { createAudioEngine } from './audio.js';
 
     // =========================================================================
-    // 1. MATCH CONFIG
+    // 1. DISCS, TEAM COLORS, CONFIG & PERSISTENT SETTINGS
     // =========================================================================
+    const DISC_SKINS = [
+      { id: 'classic', name: 'Classic Plasma', sub: 'Cyjanowa plazma',  outer: 0x222732, core: 0x80f2ff, rim: 0x00e5ff, css: '#00e5ff' },
+      { id: 'solar',   name: 'Solar Flare',    sub: 'Złoty ogień',      outer: 0x3b2314, core: 0xffd166, rim: 0xff6b00, css: '#ff8800' },
+      { id: 'void',    name: 'Cyber Void',     sub: 'Neonowy fiolet',   outer: 0x1a1129, core: 0xe0aaff, rim: 0x9d4edd, css: '#c77dff' },
+      { id: 'volt',    name: 'Emerald Volt',   sub: 'Toksyczna zieleń', outer: 0x162920, core: 0x80ff72, rim: 0x00f59b, css: '#00f59b' },
+      { id: 'frost',   name: 'Frost Nova',     sub: 'Arktyczny lód',    outer: 0xd8ecff, core: 0xffffff, rim: 0x4cc9f0, css: '#72efdd' }
+    ];
+
+    const TEAM_COLORS = [
+      { id: 'red',    name: 'Czerwony Pro', hex: 0xd92638, css: '#e62b3c' },
+      { id: 'cyan',   name: 'Cyber Cyjan',  hex: 0x00c8e6, css: '#00e5ff' },
+      { id: 'gold',   name: 'Mistrz Złoto', hex: 0xe6a800, css: '#ffd166' },
+      { id: 'violet', name: 'Neon Fiolet',  hex: 0x9d4edd, css: '#c77dff' }
+    ];
+
+    const CAMERA_PRESETS = {
+      classic: { pos: [0, 16.5, -21.5], lookZ: 1.5, fov: 45 },
+      close:   { pos: [0, 12.8, -18.0], lookZ: 2.2, fov: 48 },
+      wide:    { pos: [0, 20.5, -25.2], lookZ: 1.0, fov: 44 }
+    };
+
     const CFG = {
-      dt: 1 / 60,
-      halfW: 8.5, halfL: 13.0, netBuffer: 1.15,
+      dt: 1 / 60, halfW: 8.5, halfL: 13.0, netBuffer: 1.15,
       playerRadius: 0.72, discRadius: 0.45,
       moveSpeed: 9.2, carryMult: 0.72,
       slideSpeed: 16.5, slideDuration: 0.28, slideCooldown: 0.95,
+      shieldDuration: 0.35, shieldCooldown: 1.75,
       catchRadius: 1.65, slideCatchBonus: 0.65,
       maxHold: 1.6, perfectWindow: 0.24,
       baseThrowSpeed: 19.5, perfectMult: 1.28, superMult: 1.45,
       curveAccel: 22.0, lobDuration: 1.12, lobPeakH: 5.4, discH: 1.1,
-      wallRetention: 0.94, pointsToWin: 50, basePts: 2, maxRallyBonus: 8, resetDelay: 1.45
+      wallRetention: 0.94, pointsToWin: 30, basePts: 2, maxRallyBonus: 8, resetDelay: 1.4
     };
 
+    const saved = (() => { try { return JSON.parse(localStorage.getItem('discmasters_opts') || '{}'); } catch { return {}; } })();
     const setup = {
-      p1Char: 'vex', p2Char: 'kora', arena: 'discjam',
-      vsBot: true, difficulty: 'medium', inMenu: true, bloomEnabled: true
+      p1Char: saved.p1Char || 'vex',
+      p2Char: saved.p2Char || 'kora',
+      discSkin: saved.discSkin || 'classic',
+      teamColor: saved.teamColor || 'red',
+      arena: saved.arena || 'discjam',
+      vsBot: true,
+      difficulty: saved.difficulty || 'medium',
+      pointsToWin: saved.pointsToWin || 30,
+      sfxVol: saved.sfxVol ?? 75,
+      musicOn: saved.musicOn ?? false,
+      musicVol: saved.musicVol ?? 35,
+      bloomEnabled: saved.bloomEnabled ?? true,
+      shakeEnabled: saved.shakeEnabled ?? true,
+      cameraPreset: saved.cameraPreset || 'classic',
+      touchHud: saved.touchHud ?? true,
+      inMenu: true
     };
+    function persistSetup() {
+      try {
+        localStorage.setItem('discmasters_opts', JSON.stringify({
+          p1Char: setup.p1Char, p2Char: setup.p2Char, discSkin: setup.discSkin,
+          teamColor: setup.teamColor, arena: setup.arena, difficulty: setup.difficulty,
+          pointsToWin: setup.pointsToWin, sfxVol: setup.sfxVol, musicOn: setup.musicOn,
+          musicVol: setup.musicVol, bloomEnabled: setup.bloomEnabled,
+          shakeEnabled: setup.shakeEnabled, cameraPreset: setup.cameraPreset, touchHud: setup.touchHud
+        }));
+      } catch {}
+    }
 
     const BOT_TUNING = {
       easy:   { reaction: 0.38, speedCap: 0.72, holdDelay: 0.45, lobFreq: 6 },
-      medium: { reaction: 0.56, speedCap: 0.90, holdDelay: 0.24, lobFreq: 4 },
-      pro:    { reaction: 0.85, speedCap: 1.00, holdDelay: 0.14, lobFreq: 3 }
+      medium: { reaction: 0.58, speedCap: 0.90, holdDelay: 0.24, lobFreq: 4 },
+      pro:    { reaction: 0.88, speedCap: 1.00, holdDelay: 0.14, lobFreq: 3 }
     };
 
-    // =========================================================================
-    // 2. AUDIO
-    // =========================================================================
-    let soundEnabled = true;
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    let audioCtx = null;
-    function playTone(freq, endFreq, dur, type = 'triangle', gainVal = 0.14) {
-      if (!soundEnabled) return;
-      if (!audioCtx) audioCtx = new AudioCtx();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      const osc = audioCtx.createOscillator();
-      const g = audioCtx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), audioCtx.currentTime + dur);
-      g.gain.setValueAtTime(gainVal, audioCtx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
-      osc.connect(g); g.connect(audioCtx.destination);
-      osc.start(); osc.stop(audioCtx.currentTime + dur);
-    }
+    const audio = createAudioEngine();
+    audio.setSfxVolume(setup.sfxVol / 100);
+    audio.setMusicVolume(setup.musicVol / 100);
 
     // =========================================================================
-    // 3. THREE.JS RENDERER + IBL REFLECTIONS + UNREAL BLOOM COMPOSER
+    // 2. THREE.JS RENDERER, IBL & UNREAL BLOOM
     // =========================================================================
     const screenEl = document.getElementById('screen');
     const scene = new THREE.Scene();
-
     const camera = new THREE.PerspectiveCamera(45, screenEl.clientWidth / screenEl.clientHeight, 0.1, 180);
-    const baseCamPos = new THREE.Vector3(0, 16.5, -21.5);
-    camera.position.copy(baseCamPos);
-    camera.lookAt(0, 0, 1.5);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -460,18 +624,14 @@
     renderer.toneMappingExposure = 0.98;
     screenEl.insertBefore(renderer.domElement, screenEl.firstChild);
 
-    // Environment Reflections (IBL) for metallic armor & glossy court sheen
     const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
-    // Post-processing UnrealBloomPass (selective crisp glow on disc, ribbon & neons only)
     const composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));
     const bloomPass = new UnrealBloomPass(
       new THREE.Vector2(screenEl.clientWidth, screenEl.clientHeight),
-      0.34, // crisp strength
-      0.32, // tight radius
-      0.86  // high threshold so court surface stays razor-sharp
+      0.34, 0.32, 0.86
     );
     composer.addPass(bloomPass);
 
@@ -479,11 +639,13 @@
     arenaMgr.buildArena(setup.arena);
 
     let playerRigs = [];
+    function getTeamHex() {
+      return (TEAM_COLORS.find(c => c.id === setup.teamColor) || TEAM_COLORS[0]).hex;
+    }
     function rebuildCharacters() {
       for (const r of playerRigs) scene.remove(r.root);
-      const isClassic = setup.arena === 'discjam';
-      const p1Col = isClassic ? 0xd92638 : 0x00e5ff; // Crimson Red (Alpha) vs Royal Blue (Bravo)
-      const p2Col = isClassic ? 0x1e56d9 : 0xff2a6d;
+      const p1Col = getTeamHex();
+      const p2Col = setup.teamColor === 'cyan' ? 0xff2a6d : 0x1e56d9;
       const r1 = createCharacterRig(setup.p1Char, p1Col);
       const r2 = createCharacterRig(setup.p2Char, p2Col);
       scene.add(r1.root, r2.root);
@@ -493,12 +655,10 @@
       document.getElementById('bravoLabel').textContent = `${setup.p2Char.toUpperCase()} (${setup.vsBot ? 'BOT' : 'P2'})`;
     }
 
-    // Iconic Disc Jam Hollow-Ring Sci-Fi Disc (dark carbon rim + 3 metal spokes + blazing plasma core!)
+    // Hollow-Ring Disc (supports all 5 Disc Skins live!)
     const discGroup = new THREE.Group();
-    const discOuterRing = new THREE.Mesh(
-      new THREE.TorusGeometry(CFG.discRadius * 1.18, 0.125, 14, 36),
-      new THREE.MeshStandardMaterial({ color: 0x222732, roughness: 0.35, metalness: 0.72 })
-    );
+    const discOuterMat = new THREE.MeshStandardMaterial({ color: 0x222732, roughness: 0.35, metalness: 0.72 });
+    const discOuterRing = new THREE.Mesh(new THREE.TorusGeometry(CFG.discRadius * 1.18, 0.125, 14, 36), discOuterMat);
     discOuterRing.rotation.x = Math.PI / 2;
     discGroup.add(discOuterRing);
 
@@ -511,54 +671,50 @@
       discGroup.add(spoke);
     }
 
-    const discCore = new THREE.Mesh(
-      new THREE.SphereGeometry(CFG.discRadius * 0.42, 18, 14),
-      new THREE.MeshBasicMaterial({ color: 0x80f2ff })
-    );
+    const discCore = new THREE.Mesh(new THREE.SphereGeometry(CFG.discRadius * 0.42, 18, 14), new THREE.MeshBasicMaterial({ color: 0x80f2ff }));
     discCore.scale.set(1, 0.45, 1);
-    const discRim = new THREE.Mesh(
-      new THREE.TorusGeometry(CFG.discRadius * 1.24, 0.045, 10, 32),
-      new THREE.MeshBasicMaterial({ color: 0xffe64d })
-    );
+    const discRim = new THREE.Mesh(new THREE.TorusGeometry(CFG.discRadius * 1.24, 0.048, 10, 32), new THREE.MeshBasicMaterial({ color: 0x00e5ff }));
     discRim.rotation.x = Math.PI / 2;
     discGroup.add(discCore, discRim);
     const discLight = new THREE.PointLight(0x80f2ff, 3.2, 11);
     discGroup.add(discLight);
     scene.add(discGroup);
 
+    function getActiveDiscSkin() {
+      return DISC_SKINS.find(d => d.id === setup.discSkin) || DISC_SKINS[0];
+    }
+    function applyDiscSkin() {
+      const sk = getActiveDiscSkin();
+      discOuterMat.color.setHex(sk.outer);
+      discCore.material.color.setHex(sk.core);
+      discRim.material.color.setHex(sk.rim);
+      discLight.color.setHex(sk.rim);
+    }
+
     const discShadow = new THREE.Mesh(
       new THREE.CircleGeometry(CFG.discRadius * 1.25, 22),
       new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45 })
     );
-    discShadow.rotation.x = -Math.PI / 2;
-    discShadow.position.y = 0.03;
+    discShadow.rotation.x = -Math.PI / 2; discShadow.position.y = 0.03;
     scene.add(discShadow);
 
     const lobReticle = new THREE.Mesh(
       new THREE.RingGeometry(0.95, 1.28, 32),
       new THREE.MeshBasicMaterial({ color: 0xffd166, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
     );
-    lobReticle.rotation.x = -Math.PI / 2;
-    lobReticle.position.y = 0.05;
-    lobReticle.visible = false;
+    lobReticle.rotation.x = -Math.PI / 2; lobReticle.position.y = 0.05; lobReticle.visible = false;
     scene.add(lobReticle);
 
-    // =========================================================================
-    // 4. TRUE 3D TAPERED PLASMA RIBBON TRAIL + SHOCKWAVE RINGS
-    // =========================================================================
+    // 3D Plasma Ribbon Trail
     const RIBBON_SEGMENTS = 26;
     const ribbonHistory = [];
-    const ribbonPositions = new Float32Array(RIBBON_SEGMENTS * 2 * 3);
     const ribbonGeo = new THREE.BufferGeometry();
-    ribbonGeo.setAttribute('position', new THREE.BufferAttribute(ribbonPositions, 3));
-    const ribbonIndices = [];
-    for (let i = 0; i < RIBBON_SEGMENTS - 1; i++) {
-      const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
-      ribbonIndices.push(a, b, c, b, d, c);
-    }
-    ribbonGeo.setIndex(ribbonIndices);
+    ribbonGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(RIBBON_SEGMENTS * 2 * 3), 3));
+    const ribbonIdx = [];
+    for (let i = 0; i < RIBBON_SEGMENTS - 1; i++) { const a = i * 2; ribbonIdx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    ribbonGeo.setIndex(ribbonIdx);
     const ribbonMat = new THREE.MeshBasicMaterial({
-      color: 0xffe64d, side: THREE.DoubleSide, transparent: true, opacity: 0.72,
+      color: 0x00e5ff, side: THREE.DoubleSide, transparent: true, opacity: 0.72,
       blending: THREE.AdditiveBlending, depthWrite: false
     });
     const ribbonMesh = new THREE.Mesh(ribbonGeo, ribbonMat);
@@ -566,88 +722,255 @@
     scene.add(ribbonMesh);
 
     function updateRibbon(x, y, z, active) {
-      if (!active) {
-        ribbonHistory.length = 0;
-        ribbonMesh.visible = false;
-        return;
-      }
+      if (!active) { ribbonHistory.length = 0; ribbonMesh.visible = false; return; }
       ribbonMesh.visible = true;
       ribbonHistory.unshift({ x, y, z });
       if (ribbonHistory.length > RIBBON_SEGMENTS) ribbonHistory.pop();
-
       const pos = ribbonGeo.attributes.position.array;
       for (let i = 0; i < RIBBON_SEGMENTS; i++) {
         const pt = ribbonHistory[Math.min(i, ribbonHistory.length - 1)];
         const prev = ribbonHistory[Math.max(0, Math.min(i - 1, ribbonHistory.length - 1))];
         const next = ribbonHistory[Math.min(i + 1, ribbonHistory.length - 1)];
-        let tx = prev.x - next.x, tz = prev.z - next.z;
+        const tx = prev.x - next.x, tz = prev.z - next.z;
         const len = Math.hypot(tx, tz) || 1;
-        // Perpendicular width in XZ plane, tapering from full disc width to 0 at tail
-        const halfWidth = (1 - i / (RIBBON_SEGMENTS - 1)) * 0.44;
-        const px = (-tz / len) * halfWidth;
-        const pz = (tx / len) * halfWidth;
-
-        const idx = i * 6;
-        pos[idx]     = pt.x + px; pos[idx + 1] = pt.y; pos[idx + 2] = pt.z + pz;
-        pos[idx + 3] = pt.x - px; pos[idx + 4] = pt.y; pos[idx + 5] = pt.z - pz;
+        const hw = (1 - i / (RIBBON_SEGMENTS - 1)) * 0.44;
+        const px = (-tz / len) * hw, pz = (tx / len) * hw;
+        const k = i * 6;
+        pos[k] = pt.x + px; pos[k + 1] = pt.y; pos[k + 2] = pt.z + pz;
+        pos[k + 3] = pt.x - px; pos[k + 4] = pt.y; pos[k + 5] = pt.z - pz;
       }
       ribbonGeo.attributes.position.needsUpdate = true;
     }
 
-    // 3D Shockwave Rings
-    const shockwaves = [];
+    // Shockwaves, Sparks & Clay Turf Pellets
+    const shockwaves = [], sparks = [];
     const waveGeo = new THREE.RingGeometry(0.4, 0.58, 32);
+    const sparkGeo = new THREE.SphereGeometry(0.1, 6, 6);
+    const pelletGeo = new THREE.BoxGeometry(0.09, 0.09, 0.09);
+
     function spawnShockwave(x, y, z, color, vertical = false, maxScale = 3.2) {
-      const mat = new THREE.MeshBasicMaterial({
+      const m = new THREE.Mesh(waveGeo, new THREE.MeshBasicMaterial({
         color, side: THREE.DoubleSide, transparent: true, opacity: 0.92,
         blending: THREE.AdditiveBlending, depthWrite: false
-      });
-      const m = new THREE.Mesh(waveGeo, mat);
+      }));
       m.position.set(-x, y, z);
-      if (vertical) m.rotation.y = Math.PI / 2;
-      else m.rotation.x = -Math.PI / 2;
+      if (vertical) m.rotation.y = Math.PI / 2; else m.rotation.x = -Math.PI / 2;
       scene.add(m);
       shockwaves.push({ mesh: m, life: 0.34, maxLife: 0.34, maxScale });
     }
-
-    // Sparks + Dark Rubber-Turf Clay Pellets (iconic Disc Jam sliding/sprinting dirt kickup!)
-    const sparks = [];
-    const sparkGeo = new THREE.SphereGeometry(0.1, 6, 6);
-    const pelletGeo = new THREE.BoxGeometry(0.09, 0.09, 0.09);
     function spawnSparks(x, y, z, color, count = 12) {
       for (let i = 0; i < count; i++) {
         const m = new THREE.Mesh(sparkGeo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1 }));
         m.position.set(-x, y, z);
-        const ang = Math.random() * Math.PI * 2;
-        const spd = 3.5 + Math.random() * 8;
+        const ang = Math.random() * Math.PI * 2, spd = 3.5 + Math.random() * 8;
         scene.add(m);
         sparks.push({ mesh: m, vx: Math.cos(ang) * spd, vy: 2 + Math.random() * 5.5, vz: Math.sin(ang) * spd, life: 0.35 + Math.random() * 0.25 });
       }
     }
-    function spawnTurfPellets(x, z, vx, vz, count = 6) {
+    function spawnTurfPellets(x, z, vx, vz, count = 5) {
       for (let i = 0; i < count; i++) {
         const m = new THREE.Mesh(pelletGeo, new THREE.MeshBasicMaterial({ color: 0x1d120c, transparent: true, opacity: 0.9 }));
         m.position.set(-x + (Math.random() - 0.5) * 0.6, 0.12, z + (Math.random() - 0.5) * 0.6);
         scene.add(m);
-        sparks.push({
-          mesh: m,
-          vx: vx * 0.25 + (Math.random() - 0.5) * 3.5,
-          vy: 1.8 + Math.random() * 3.4,
-          vz: -vz * 0.25 + (Math.random() - 0.5) * 3.5,
-          life: 0.32 + Math.random() * 0.22
-        });
+        sparks.push({ mesh: m, vx: vx * 0.25 + (Math.random() - 0.5) * 3.5, vy: 1.8 + Math.random() * 3.4, vz: -vz * 0.25 + (Math.random() - 0.5) * 3.5, life: 0.32 + Math.random() * 0.22 });
       }
     }
 
     // =========================================================================
-    // 5. SIMULATION STATE
+    // 3. BUILD DYNAMIC MENU GRIDS (ROSTER, DISCS, TEAM COLORS, TABS, OPTIONS)
+    // =========================================================================
+    function updateLoadoutSummary() {
+      const ch = CHARACTER_ROSTER[setup.p1Char]?.name || 'VEX';
+      const dk = getActiveDiscSkin().name;
+      const ar = setup.arena === 'discjam' ? 'Disc Jam Pro' : (setup.arena === 'neon' ? 'Neon Arena' : 'Sunset Rooftop');
+      document.getElementById('loadoutSummary').innerHTML =
+        `Zawodnik: <strong>${ch}</strong> • Dysk: <strong>${dk}</strong> • Arena: <strong>${ar}</strong> • Do <strong>${setup.pointsToWin} pkt</strong>`;
+    }
+
+    // Roster Grid (4 characters with stat bars)
+    const rosterGrid = document.getElementById('rosterGrid');
+    Object.values(CHARACTER_ROSTER).forEach(ch => {
+      const btn = document.createElement('button');
+      btn.className = `choice-btn${setup.p1Char === ch.id ? ' selected' : ''}`;
+      btn.dataset.char = ch.id;
+      btn.innerHTML = `
+        <span class="c-name">${ch.name}</span>
+        <span class="c-sub">${ch.role}</span>
+        <div class="stat-row"><span class="stat-lbl">Bieg</span><div class="stat-track"><div class="stat-fill" style="width:${ch.uiStats.speed}%"></div></div></div>
+        <div class="stat-row"><span class="stat-lbl">Moc</span><div class="stat-track"><div class="stat-fill" style="width:${ch.uiStats.power}%"></div></div></div>
+        <div class="stat-row"><span class="stat-lbl">Skręt</span><div class="stat-track"><div class="stat-fill" style="width:${ch.uiStats.curve}%"></div></div></div>
+      `;
+      btn.onclick = () => {
+        audio.unlock(); audio.playClick();
+        rosterGrid.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        setup.p1Char = ch.id;
+        const others = Object.keys(CHARACTER_ROSTER).filter(k => k !== ch.id);
+        setup.p2Char = others[0];
+        rebuildCharacters(); persistSetup(); updateLoadoutSummary(); updateHud();
+      };
+      rosterGrid.appendChild(btn);
+    });
+
+    // Disc Skins Grid (5 discs)
+    const discGrid = document.getElementById('discGrid');
+    DISC_SKINS.forEach(sk => {
+      const btn = document.createElement('button');
+      btn.className = `choice-btn${setup.discSkin === sk.id ? ' selected' : ''}`;
+      btn.dataset.disc = sk.id;
+      btn.innerHTML = `
+        <div class="disc-swatch" style="background:${sk.css}; color:${sk.css};"></div>
+        <span class="c-name">${sk.name}</span>
+        <span class="c-sub">${sk.sub}</span>
+      `;
+      btn.onclick = () => {
+        audio.unlock(); audio.playClick();
+        discGrid.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        setup.discSkin = sk.id;
+        applyDiscSkin(); persistSetup(); updateLoadoutSummary();
+      };
+      discGrid.appendChild(btn);
+    });
+
+    // Team Colors Grid
+    const colorGrid = document.getElementById('colorGrid');
+    TEAM_COLORS.forEach(tc => {
+      const btn = document.createElement('button');
+      btn.className = `choice-btn${setup.teamColor === tc.id ? ' selected' : ''}`;
+      btn.dataset.tcol = tc.id;
+      btn.innerHTML = `<span class="color-dot" style="background:${tc.css};"></span><span class="c-name" style="display:inline;">${tc.name}</span>`;
+      btn.onclick = () => {
+        audio.unlock(); audio.playClick();
+        colorGrid.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        setup.teamColor = tc.id;
+        rebuildCharacters(); persistSetup();
+      };
+      colorGrid.appendChild(btn);
+    });
+
+    // Tab Navigation
+    document.querySelectorAll('.tab-btn').forEach(tb => {
+      tb.onclick = () => {
+        audio.unlock(); audio.playClick();
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        tb.classList.add('active');
+        document.getElementById(`tab-${tb.dataset.tab}`).classList.add('active');
+      };
+    });
+
+    // Play tab selectors
+    document.querySelectorAll('[data-arena]').forEach(btn => {
+      btn.classList.toggle('selected', btn.dataset.arena === setup.arena);
+      btn.onclick = () => {
+        audio.unlock(); audio.playClick();
+        document.querySelectorAll('[data-arena]').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        setup.arena = btn.dataset.arena;
+        arenaMgr.buildArena(setup.arena);
+        persistSetup(); updateLoadoutSummary();
+      };
+    });
+    document.querySelectorAll('[data-mode]').forEach(btn => {
+      btn.onclick = () => {
+        audio.unlock(); audio.playClick();
+        document.querySelectorAll('[data-mode]').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        setup.vsBot = btn.dataset.mode === 'bot';
+        rebuildCharacters();
+      };
+    });
+    document.querySelectorAll('[data-diff]').forEach(btn => {
+      btn.classList.toggle('selected', btn.dataset.diff === setup.difficulty);
+      btn.onclick = () => {
+        audio.unlock(); audio.playClick();
+        document.querySelectorAll('[data-diff]').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        setup.difficulty = btn.dataset.diff; persistSetup();
+      };
+    });
+    document.querySelectorAll('[data-pts]').forEach(btn => {
+      btn.classList.toggle('selected', Number(btn.dataset.pts) === setup.pointsToWin);
+      btn.onclick = () => {
+        audio.unlock(); audio.playClick();
+        document.querySelectorAll('[data-pts]').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        setup.pointsToWin = Number(btn.dataset.pts);
+        CFG.pointsToWin = setup.pointsToWin;
+        persistSetup(); updateLoadoutSummary();
+      };
+    });
+
+    // Options tab bindings
+    const optSfx = document.getElementById('optSfx');
+    optSfx.value = setup.sfxVol;
+    optSfx.oninput = () => { setup.sfxVol = Number(optSfx.value); audio.setSfxVolume(setup.sfxVol / 100); persistSetup(); };
+
+    const optMusicBtn = document.getElementById('optMusicBtn');
+    const optMusicVol = document.getElementById('optMusicVol');
+    optMusicVol.value = setup.musicVol;
+    optMusicBtn.textContent = setup.musicOn ? 'ON' : 'OFF';
+    optMusicBtn.classList.toggle('active', setup.musicOn);
+    optMusicBtn.onclick = () => {
+      setup.musicOn = !setup.musicOn;
+      optMusicBtn.textContent = setup.musicOn ? 'ON' : 'OFF';
+      optMusicBtn.classList.toggle('active', setup.musicOn);
+      audio.setMusicEnabled(setup.musicOn); persistSetup();
+    };
+    optMusicVol.oninput = () => { setup.musicVol = Number(optMusicVol.value); audio.setMusicVolume(setup.musicVol / 100); persistSetup(); };
+
+    const optBloomBtn = document.getElementById('optBloomBtn');
+    optBloomBtn.textContent = setup.bloomEnabled ? 'ON' : 'OFF';
+    optBloomBtn.classList.toggle('active', setup.bloomEnabled);
+    optBloomBtn.onclick = () => {
+      setup.bloomEnabled = !setup.bloomEnabled;
+      optBloomBtn.textContent = setup.bloomEnabled ? 'ON' : 'OFF';
+      optBloomBtn.classList.toggle('active', setup.bloomEnabled);
+      persistSetup();
+    };
+
+    const optShakeBtn = document.getElementById('optShakeBtn');
+    optShakeBtn.textContent = setup.shakeEnabled ? 'ON' : 'OFF';
+    optShakeBtn.classList.toggle('active', setup.shakeEnabled);
+    optShakeBtn.onclick = () => {
+      setup.shakeEnabled = !setup.shakeEnabled;
+      optShakeBtn.textContent = setup.shakeEnabled ? 'ON' : 'OFF';
+      optShakeBtn.classList.toggle('active', setup.shakeEnabled);
+      persistSetup();
+    };
+
+    document.querySelectorAll('[data-cam]').forEach(btn => {
+      btn.classList.toggle('selected', btn.dataset.cam === setup.cameraPreset);
+      btn.onclick = () => {
+        document.querySelectorAll('[data-cam]').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        setup.cameraPreset = btn.dataset.cam;
+        camera.fov = CAMERA_PRESETS[setup.cameraPreset].fov;
+        camera.updateProjectionMatrix();
+        persistSetup();
+      };
+    });
+
+    const optTouchBtn = document.getElementById('optTouchBtn');
+    function syncTouchVisibility() {
+      document.getElementById('touchLayer').classList.toggle('hidden', !setup.touchHud);
+      optTouchBtn.textContent = setup.touchHud ? 'ON' : 'OFF';
+      optTouchBtn.classList.toggle('active', setup.touchHud);
+    }
+    optTouchBtn.onclick = () => { setup.touchHud = !setup.touchHud; syncTouchVisibility(); persistSetup(); };
+
+    // =========================================================================
+    // 4. SIMULATION STATE + MATCH STATS
     // =========================================================================
     const sim = {
       phase: 'serve', phaseTimer: 0,
       scoreA: 0, scoreB: 0, rally: 0, servingTeam: 0, tick: 0,
+      stats: { maxRally: 0, perfects: 0, supers: 0, shields: 0 },
       players: [
-        { idx: 0, team: 0, x: 0, z: -7.5, vx: 0, vz: 0, fx: 0, fz: 1, sliding: false, slideT: 0, slideCd: 0, sdx: 0, sdz: 1, holdT: 0, superCharge: 0, prevThrow: false, prevLob: false, prevSlide: false },
-        { idx: 1, team: 1, x: 0, z:  7.5, vx: 0, vz: 0, fx: 0, fz: -1, sliding: false, slideT: 0, slideCd: 0, sdx: 0, sdz: -1, holdT: 0, superCharge: 0, prevThrow: false, prevLob: false, prevSlide: false }
+        { idx: 0, team: 0, x: 0, z: -7.5, vx: 0, vz: 0, fx: 0, fz: 1, sliding: false, slideT: 0, slideCd: 0, sdx: 0, sdz: 1, shieldT: 0, shieldCd: 0, holdT: 0, superCharge: 0, prevThrow: false, prevLob: false, prevSlide: false, prevShield: false },
+        { idx: 1, team: 1, x: 0, z:  7.5, vx: 0, vz: 0, fx: 0, fz: -1, sliding: false, slideT: 0, slideCd: 0, sdx: 0, sdz: -1, shieldT: 0, shieldCd: 0, holdT: 0, superCharge: 0, prevThrow: false, prevLob: false, prevSlide: false, prevShield: false }
       ],
       disc: {
         x: 0, z: -7.0, h: CFG.discH, vx: 0, vz: 0, spin: 0,
@@ -662,9 +985,7 @@
 
     function showBanner(text, color = '#00e5ff', durationMs = 950) {
       const el = document.getElementById('banner');
-      el.textContent = text;
-      el.style.color = color;
-      el.classList.add('show');
+      el.textContent = text; el.style.color = color; el.classList.add('show');
       clearTimeout(showBanner._t);
       showBanner._t = setTimeout(() => el.classList.remove('show'), durationMs);
     }
@@ -675,7 +996,7 @@
         const zSign = i === 0 ? -1 : 1;
         p.x = 0; p.z = zSign * (CFG.halfL * 0.58);
         p.vx = 0; p.vz = 0; p.fx = 0; p.fz = -zSign;
-        p.sliding = false; p.slideT = 0; p.slideCd = 0; p.holdT = 0;
+        p.sliding = false; p.slideT = 0; p.slideCd = 0; p.shieldT = 0; p.shieldCd = 0; p.holdT = 0;
       });
       const srv = sim.players[team];
       sim.disc = {
@@ -686,90 +1007,38 @@
       };
       ribbonHistory.length = 0;
       if (!setup.inMenu) {
-        showBanner(team === 0 ? 'TWÓJ SERWIS!' : (setup.vsBot ? 'SERWIS BOTA' : 'SERWIS P2'), team === 0 ? '#00e5ff' : '#ff2a6d', 900);
+        showBanner(team === 0 ? 'TWÓJ SERWIS!' : (setup.vsBot ? 'SERWIS BOTA' : 'SERWIS P2'), team === 0 ? '#ff5263' : '#5496ff', 850);
       }
       updateHud();
     }
 
     function resetMatch() {
+      CFG.pointsToWin = setup.pointsToWin;
       sim.scoreA = 0; sim.scoreB = 0; sim.tick = 0;
+      sim.stats = { maxRally: 0, perfects: 0, supers: 0, shields: 0 };
       sim.players.forEach(p => p.superCharge = 0);
+      document.getElementById('matchOverModal').classList.add('hidden');
       rebuildCharacters();
+      applyDiscSkin();
       startRound(0);
     }
 
     function setMenuVisible(visible) {
       setup.inMenu = visible;
       document.getElementById('mainMenu').classList.toggle('hidden', !visible);
+      document.getElementById('matchOverModal').classList.add('hidden');
       ['hudTop', 'superWrap', 'hudMenuBtn', 'touchLayer'].forEach(id => {
         document.getElementById(id).classList.toggle('hud-hidden', visible);
       });
-      if (!visible) resetMatch();
+      if (!visible) { audio.unlock(); resetMatch(); }
     }
 
-    // =========================================================================
-    // 6. MENU & TOOLBAR WIRING
-    // =========================================================================
-    document.querySelectorAll('[data-char]').forEach(btn => {
-      btn.onclick = () => {
-        document.querySelectorAll('[data-char]').forEach(b => b.classList.remove('selected', 'pink'));
-        btn.classList.add('selected');
-        if (btn.dataset.char === 'kora') btn.classList.add('pink');
-        setup.p1Char = btn.dataset.char;
-        setup.p2Char = setup.p1Char === 'vex' ? 'kora' : 'vex';
-        rebuildCharacters();
-        updateHud();
-      };
-    });
-
-    document.querySelectorAll('[data-arena]').forEach(btn => {
-      btn.onclick = () => {
-        document.querySelectorAll('[data-arena]').forEach(b => b.classList.remove('selected'));
-        btn.classList.add('selected');
-        setup.arena = btn.dataset.arena;
-        arenaMgr.buildArena(setup.arena);
-        rebuildCharacters();
-      };
-    });
-
-    document.querySelectorAll('[data-mode]').forEach(btn => {
-      btn.onclick = () => {
-        document.querySelectorAll('[data-mode]').forEach(b => b.classList.remove('selected'));
-        btn.classList.add('selected');
-        setup.vsBot = btn.dataset.mode === 'bot';
-      };
-    });
-
-    document.querySelectorAll('[data-diff]').forEach(btn => {
-      btn.onclick = () => {
-        document.querySelectorAll('[data-diff]').forEach(b => b.classList.remove('selected'));
-        btn.classList.add('selected');
-        setup.difficulty = btn.dataset.diff;
-      };
-    });
-
-    document.getElementById('btnStartMatch').onclick = () => setMenuVisible(false);
+    document.getElementById('btnStartMatch').onclick = () => { audio.unlock(); audio.playClick(); setMenuVisible(false); };
     document.getElementById('btnOpenMenu').onclick = () => setMenuVisible(true);
     document.getElementById('hudMenuBtn').onclick = () => setMenuVisible(true);
     document.getElementById('btnReset').onclick = () => { if (!setup.inMenu) resetMatch(); };
-
-    document.getElementById('btnBloom').onclick = e => {
-      setup.bloomEnabled = !setup.bloomEnabled;
-      e.target.classList.toggle('active', setup.bloomEnabled);
-      e.target.textContent = `Bloom: ${setup.bloomEnabled ? 'ON' : 'OFF'}`;
-    };
-    document.getElementById('btnTouch').onclick = e => {
-      const layer = document.getElementById('touchLayer');
-      layer.classList.toggle('hidden');
-      const on = !layer.classList.contains('hidden');
-      e.target.classList.toggle('active', on);
-      e.target.textContent = `Touch HUD: ${on ? 'ON' : 'OFF'}`;
-    };
-    document.getElementById('btnSound').onclick = e => {
-      soundEnabled = !soundEnabled;
-      e.target.classList.toggle('active', soundEnabled);
-      e.target.textContent = `Dźwięk: ${soundEnabled ? 'ON' : 'OFF'}`;
-    };
+    document.getElementById('btnRematch').onclick = () => { audio.playClick(); resetMatch(); };
+    document.getElementById('btnBackMenu').onclick = () => { audio.playClick(); setMenuVisible(true); };
     document.getElementById('btnFull').onclick = e => {
       const pf = document.getElementById('phoneFrame');
       pf.classList.toggle('fullscreen');
@@ -778,29 +1047,26 @@
     };
 
     // =========================================================================
-    // 7. INPUT HANDLING
+    // 5. INPUT HANDLING
     // =========================================================================
     const keys = new Set();
     window.addEventListener('keydown', e => { keys.add(e.code); if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault(); });
     window.addEventListener('keyup', e => keys.delete(e.code));
 
-    const touchState = { moveX: 0, moveZ: 0, throw: false, lob: false, slide: false, curveL: false, curveR: false };
+    const touchState = { moveX: 0, moveZ: 0, throw: false, lob: false, slide: false, shield: false, curveL: false, curveR: false };
     const joyZone = document.getElementById('joystickZone');
     const joyKnob = document.getElementById('joystickKnob');
     let joyPointerId = null;
 
     function updateJoy(clientX, clientY) {
       const r = joyZone.getBoundingClientRect();
-      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-      const maxR = r.width * 0.38;
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2, maxR = r.width * 0.38;
       let dx = clientX - cx, dy = clientY - cy;
       const d = Math.hypot(dx, dy);
       if (d > maxR) { dx = dx / d * maxR; dy = dy / d * maxR; }
       joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
-      touchState.moveX = dx / maxR;
-      touchState.moveZ = -dy / maxR;
+      touchState.moveX = dx / maxR; touchState.moveZ = -dy / maxR;
     }
-
     joyZone.addEventListener('pointerdown', e => { joyPointerId = e.pointerId; joyZone.setPointerCapture(e.pointerId); updateJoy(e.clientX, e.clientY); });
     joyZone.addEventListener('pointermove', e => { if (e.pointerId === joyPointerId) updateJoy(e.clientX, e.clientY); });
     const endJoy = e => { if (e.pointerId === joyPointerId) { joyPointerId = null; joyKnob.style.transform = 'translate(0px, 0px)'; touchState.moveX = 0; touchState.moveZ = 0; } };
@@ -825,6 +1091,7 @@
         throw: touchState.throw || keys.has('Space') || keys.has('KeyJ'),
         lob: touchState.lob || keys.has('KeyR') || keys.has('KeyK'),
         slide: touchState.slide || keys.has('ShiftLeft') || keys.has('KeyL'),
+        shield: touchState.shield || keys.has('KeyF') || keys.has('KeyC'),
         curveL: touchState.curveL || keys.has('KeyQ'),
         curveR: touchState.curveR || keys.has('KeyE')
       };
@@ -833,25 +1100,23 @@
     function sampleP2Input() {
       if (setup.vsBot) {
         const tune = BOT_TUNING[setup.difficulty];
-        const me = sim.players[1];
-        const d = sim.disc;
+        const me = sim.players[1], d = sim.disc;
         if (d.held && d.holder === 1) {
           const aim = Math.sin(sim.tick * 0.085) * 0.75;
           const doLob = (sim.rally > 0 && sim.rally % tune.lobFreq === 0 && me.holdT > tune.holdDelay + 0.08);
           return {
             moveX: -aim, moveZ: 0.2,
             throw: !doLob && me.holdT > (sim.phase === 'serve' ? 0.52 : tune.holdDelay),
-            lob: doLob, slide: false, curveL: aim > 0.22, curveR: aim < -0.22
+            lob: doLob, slide: false, shield: false, curveL: aim > 0.22, curveR: aim < -0.22
           };
         }
         const tx = d.isLob ? d.lobTx : (d.lastTeam === 0 ? clamp(d.x + d.vx * 0.16, -CFG.halfW + 1, CFG.halfW - 1) : 0);
         const tz = d.isLob ? d.lobTz : (d.lastTeam === 0 ? clamp(d.z + 1.8, 3.0, CFG.halfL - 1.5) : 7.8);
-        const dx = tx - me.x, dz = tz - me.z;
-        const dist = Math.hypot(dx, dz);
+        const dx = tx - me.x, dz = tz - me.z, dist = Math.hypot(dx, dz);
         return {
           moveX: clamp(-dx * tune.reaction, -tune.speedCap, tune.speedCap),
           moveZ: clamp(-dz * tune.reaction, -tune.speedCap, tune.speedCap),
-          throw: false, lob: false, curveL: false, curveR: false,
+          throw: false, lob: false, shield: false, curveL: false, curveR: false,
           slide: setup.difficulty !== 'easy' && !d.held && d.lastTeam === 0 && dist > 2.1 && dist < 4.4 && Math.abs(d.z - me.z) < 2.2
         };
       }
@@ -862,14 +1127,16 @@
         throw: keys.has('Enter') || keys.has('Numpad1'),
         lob: keys.has('ControlRight') || keys.has('Numpad2'),
         slide: keys.has('ShiftRight') || keys.has('Numpad3'),
+        shield: keys.has('Numpad0'),
         curveL: false, curveR: false
       };
     }
 
     // =========================================================================
-    // 8. SIMULATION STEP (60 Hz)
+    // 6. SIMULATION STEP (60 Hz — applies real Character Stats + Net Shield!)
     // =========================================================================
     let camShake = 0;
+    function addShake(amt) { if (setup.shakeEnabled) camShake = Math.max(camShake, amt); }
 
     function stepSim() {
       if (setup.inMenu) return;
@@ -883,11 +1150,16 @@
       }
 
       const inputs = [sampleP1Input(), sampleP2Input()];
+      const charMults = [
+        (CHARACTER_ROSTER[setup.p1Char] || CHARACTER_ROSTER.vex).mult,
+        (CHARACTER_ROSTER[setup.p2Char] || CHARACTER_ROSTER.kora).mult
+      ];
 
       for (let i = 0; i < 2; i++) {
-        const p = sim.players[i];
-        const inp = inputs[i];
+        const p = sim.players[i], inp = inputs[i], mult = charMults[i];
         if (p.slideCd > 0) p.slideCd = Math.max(0, p.slideCd - dt);
+        if (p.shieldCd > 0) p.shieldCd = Math.max(0, p.shieldCd - dt);
+        if (p.shieldT > 0) p.shieldT = Math.max(0, p.shieldT - dt);
 
         const sign = p.team === 0 ? 1 : -1;
         let mx = inp.moveX * sign, mz = inp.moveZ * sign;
@@ -895,21 +1167,30 @@
         if (mLen > 1) { mx /= mLen; mz /= mLen; }
 
         const holding = sim.disc.held && sim.disc.holder === p.idx;
+
+        // Shield activation (Net block / parry!)
+        if (!holding && inp.shield && !p.prevShield && p.shieldCd <= 0) {
+          p.shieldT = CFG.shieldDuration;
+          p.shieldCd = CFG.shieldCooldown;
+          audio.playShield();
+          spawnShockwave(p.x, 1.1, p.z, 0xc77dff, false, 2.4);
+        }
+
         if (!holding && inp.slide && !p.prevSlide && !p.sliding && p.slideCd <= 0) {
           p.sliding = true; p.slideT = CFG.slideDuration; p.slideCd = CFG.slideCooldown;
           p.sdx = mLen > 0.15 ? mx : p.fx; p.sdz = mLen > 0.15 ? mz : p.fz;
-          playTone(220, 95, 0.14, 'sawtooth', 0.08);
-          spawnSparks(p.x, 0.25, p.z, p.team === 0 ? 0x00e5ff : 0xff2a6d, 10);
-          spawnShockwave(p.x, 0.08, p.z, p.team === 0 ? 0x00e5ff : 0xff2a6d, false, 2.2);
+          audio.playSlide();
+          spawnSparks(p.x, 0.25, p.z, p.team === 0 ? 0xff5263 : 0x5496ff, 10);
+          spawnShockwave(p.x, 0.08, p.z, p.team === 0 ? 0xff5263 : 0x5496ff, false, 2.2);
         }
 
         if (p.sliding) {
           p.slideT -= dt;
-          p.vx = p.sdx * CFG.slideSpeed; p.vz = p.sdz * CFG.slideSpeed;
+          p.vx = p.sdx * CFG.slideSpeed * mult.move; p.vz = p.sdz * CFG.slideSpeed * mult.move;
           if (sim.tick % 2 === 0) spawnTurfPellets(p.x, p.z, p.vx, p.vz, 5);
           if (p.slideT <= 0) p.sliding = false;
         } else {
-          const spd = holding ? CFG.moveSpeed * CFG.carryMult : CFG.moveSpeed;
+          const spd = (holding ? CFG.moveSpeed * CFG.carryMult : CFG.moveSpeed) * mult.move;
           p.vx = mx * spd; p.vz = mz * spd;
           if (mLen > 0.7 && sim.tick % 5 === 0) spawnTurfPellets(p.x, p.z, p.vx, p.vz, 2);
           if (mLen > 0.15) { p.fx = mx; p.fz = mz; }
@@ -923,13 +1204,11 @@
 
       const d = sim.disc;
       if (d.held) {
-        const h = sim.players[d.holder];
-        const inp = inputs[d.holder];
+        const h = sim.players[d.holder], inp = inputs[d.holder], mult = charMults[d.holder];
         h.holdT += dt;
         const zDir = h.team === 0 ? 1 : -1;
         d.x = h.x + (h.team === 0 ? 0.58 : -0.58);
-        d.z = h.z + zDir * 0.45;
-        d.h = CFG.discH;
+        d.z = h.z + zDir * 0.45; d.h = CFG.discH;
 
         const throwTrig = (inp.throw && !h.prevThrow) || h.holdT >= CFG.maxHold;
         const lobTrig = inp.lob && !h.prevLob;
@@ -946,47 +1225,38 @@
           sim.phase = 'live';
           playerRigs[h.idx]?.triggerThrow(true);
           spawnShockwave(h.x, 1.0, h.z, 0x64ffda, false, 2.4);
-          playTone(320, 680, 0.22, 'sine', 0.12);
-          showBanner('LOB!', '#ffd166', 650);
+          audio.playLob(); showBanner('LOB!', '#ffd166', 650);
         } else if (throwTrig) {
           const isPerfect = sim.phase === 'live' && h.holdT <= CFG.perfectWindow;
           const isSuper = h.superCharge >= 100;
           if (isSuper) h.superCharge = 0;
+          if (h.idx === 0 && isPerfect) sim.stats.perfects++;
+          if (h.idx === 0 && isSuper) sim.stats.supers++;
 
           const rawAim = inp.moveX;
           const worldAim = clamp(h.team === 0 ? rawAim : -rawAim, -0.82, 0.82);
           let dx = worldAim * 0.92, dz = zDir;
           const dl = Math.hypot(dx, dz); dx /= dl; dz /= dl;
 
-          let spd = CFG.baseThrowSpeed;
+          let spd = CFG.baseThrowSpeed * mult.power;
           if (isSuper) spd *= CFG.superMult;
           else if (isPerfect) spd *= CFG.perfectMult;
 
           let spin = (inp.curveR ? 1 : 0) - (inp.curveL ? 1 : 0);
           if (spin === 0 && Math.abs(rawAim) > 0.35) spin = rawAim * 0.55;
           if (h.team === 1) spin = -spin;
+          spin = clamp(spin * mult.curve, -1.35, 1.35);
 
           d.held = false; d.holder = -1; d.lastTeam = h.team;
           d.x = h.x; d.z = h.z + zDir * 0.55; d.h = CFG.discH;
-          d.vx = dx * spd; d.vz = dz * spd; d.spin = clamp(spin, -1, 1);
+          d.vx = dx * spd; d.vz = dz * spd; d.spin = spin;
           d.isLob = false; d.isPerfect = isPerfect; d.isSuper = isSuper;
           sim.phase = 'live';
           playerRigs[h.idx]?.triggerThrow(false);
 
-          if (isSuper) {
-            playTone(180, 920, 0.26, 'sawtooth', 0.18);
-            camShake = 0.48;
-            spawnShockwave(h.x, 1.1, h.z, 0xff5500, false, 4.5);
-            spawnSparks(h.x, 1.1, h.z, 0xff8800, 18);
-            showBanner('SUPER THROW!!', '#ff9900', 850);
-          } else if (isPerfect) {
-            playTone(460, 880, 0.16, 'triangle', 0.16);
-            camShake = 0.24;
-            spawnShockwave(h.x, 1.1, h.z, 0xffd166, false, 3.2);
-            showBanner('PERFECT!', '#ffd166', 650);
-          } else {
-            playTone(300, 170, 0.12, 'triangle', 0.12);
-          }
+          if (isSuper) { audio.playSuper(); addShake(0.48); spawnShockwave(h.x, 1.1, h.z, 0xff5500, false, 4.5); spawnSparks(h.x, 1.1, h.z, 0xff8800, 18); showBanner('SUPER THROW!!', '#ff9900', 850); }
+          else if (isPerfect) { audio.playPerfect(); addShake(0.24); spawnShockwave(h.x, 1.1, h.z, 0xffd166, false, 3.2); showBanner('PERFECT!', '#ffd166', 650); }
+          else { audio.playThrow(); }
           updateHud();
         }
       } else {
@@ -1003,9 +1273,8 @@
             const spd = Math.hypot(d.vx, d.vz);
             if (spd > 1) {
               const fx = d.vx / spd, fz = d.vz / spd;
-              const rx = fz, rz = -fx;
-              d.vx += rx * d.spin * CFG.curveAccel * dt;
-              d.vz += rz * d.spin * CFG.curveAccel * dt;
+              d.vx += fz * d.spin * CFG.curveAccel * dt;
+              d.vz += -fx * d.spin * CFG.curveAccel * dt;
               const nSpd = Math.hypot(d.vx, d.vz);
               if (nSpd > 1) { d.vx *= spd / nSpd; d.vz *= spd / nSpd; }
               d.spin *= (1 - 0.35 * dt);
@@ -1018,10 +1287,10 @@
             d.x = clamp(d.x, -maxX, maxX);
             d.vx = -Math.sign(d.x) * Math.abs(d.vx) * CFG.wallRetention;
             d.spin *= -0.55;
-            playTone(540, 290, 0.09, 'square', 0.1);
+            audio.playWallBounce();
             spawnSparks(d.x, d.h, d.z, 0x00e5ff, 14);
             spawnShockwave(d.x, d.h, d.z, 0x00e5ff, true, 3.0);
-            camShake = Math.max(camShake, 0.16);
+            addShake(0.16);
           }
 
           if (d.z > CFG.halfL + CFG.discRadius) { awardPoint(0, 'GOL!'); return; }
@@ -1029,18 +1298,41 @@
         }
 
         if (!d.isLob || d.h <= 2.35) {
-          for (const p of sim.players) {
+          for (let i = 0; i < 2; i++) {
+            const p = sim.players[i], mult = charMults[i];
             if (p.team === d.lastTeam) continue;
-            const r = CFG.catchRadius + (p.sliding ? CFG.slideCatchBonus : 0);
+            const r = (CFG.catchRadius + (p.sliding ? CFG.slideCatchBonus : 0) + (p.shieldT > 0 ? 0.55 : 0)) * mult.catchR;
             if (Math.hypot(d.x - p.x, d.z - p.z) <= r) {
+              // SHIELD PARRY! Instantly deflect disc back across the net!
+              if (p.shieldT > 0) {
+                d.isLob = false;
+                d.lastTeam = p.team;
+                const zDir = p.team === 0 ? 1 : -1;
+                d.vz = zDir * Math.max(22, Math.abs(d.vz) * 1.18);
+                d.vx = (p.x * -0.4) + (Math.random() - 0.5) * 6;
+                d.isPerfect = true;
+                p.superCharge = Math.min(100, p.superCharge + 35);
+                sim.rally++;
+                sim.stats.maxRally = Math.max(sim.stats.maxRally, sim.rally);
+                if (p.idx === 0) sim.stats.shields++;
+                audio.playShield();
+                spawnShockwave(p.x, 1.1, p.z, 0xc77dff, false, 4.0);
+                spawnSparks(p.x, 1.1, p.z, 0xffffff, 22);
+                addShake(0.32);
+                showBanner('BLOK TARCZĄ!!', '#c77dff', 800);
+                updateHud();
+                break;
+              }
+
               d.held = true; d.holder = p.idx; d.isLob = false; d.vx = 0; d.vz = 0;
               p.holdT = 0; p.sliding = false;
               p.superCharge = Math.min(100, p.superCharge + (d.isPerfect ? 28 : 20));
               sim.rally++;
+              sim.stats.maxRally = Math.max(sim.stats.maxRally, sim.rally);
               playerRigs[p.idx]?.triggerCatch();
-              spawnShockwave(p.x, 1.0, p.z, p.team === 0 ? 0x00e5ff : 0xff2a6d, false, 2.4);
-              playTone(620, 820, 0.08, 'sine', 0.13);
-              spawnSparks(p.x, 1.1, p.z, p.team === 0 ? 0x00e5ff : 0xff2a6d, 12);
+              spawnShockwave(p.x, 1.0, p.z, p.team === 0 ? 0xff5263 : 0x5496ff, false, 2.4);
+              audio.playCatch();
+              spawnSparks(p.x, 1.1, p.z, p.team === 0 ? 0xff5263 : 0x5496ff, 12);
               updateHud();
               break;
             }
@@ -1052,30 +1344,40 @@
         sim.players[i].prevThrow = inputs[i].throw;
         sim.players[i].prevLob = inputs[i].lob;
         sim.players[i].prevSlide = inputs[i].slide;
+        sim.players[i].prevShield = inputs[i].shield;
       }
     }
 
     function awardPoint(scorerTeam, reason) {
       const pts = currentPot();
-      if (scorerTeam === 0) sim.scoreA += pts;
-      else sim.scoreB += pts;
+      if (scorerTeam === 0) sim.scoreA += pts; else sim.scoreB += pts;
 
       playerRigs[scorerTeam]?.triggerCelebrate();
       arenaMgr.triggerGoalFlash();
-      playTone(scorerTeam === 0 ? 440 : 220, scorerTeam === 0 ? 880 : 110, 0.35, 'triangle', 0.18);
-      spawnSparks(sim.disc.x, 1.0, clamp(sim.disc.z, -CFG.halfL, CFG.halfL), scorerTeam === 0 ? 0x00e5ff : 0xff2a6d, 28);
-      spawnShockwave(sim.disc.x, 1.0, clamp(sim.disc.z, -CFG.halfL, CFG.halfL), scorerTeam === 0 ? 0x00e5ff : 0xff2a6d, false, 5.2);
-      camShake = 0.55;
+      audio.playGoal(scorerTeam === 0);
+      spawnSparks(sim.disc.x, 1.0, clamp(sim.disc.z, -CFG.halfL, CFG.halfL), scorerTeam === 0 ? 0xff5263 : 0x5496ff, 28);
+      spawnShockwave(sim.disc.x, 1.0, clamp(sim.disc.z, -CFG.halfL, CFG.halfL), scorerTeam === 0 ? 0xff5263 : 0x5496ff, false, 5.2);
+      addShake(0.55);
 
       if (sim.scoreA >= CFG.pointsToWin || sim.scoreB >= CFG.pointsToWin) {
         sim.phase = 'over';
-        showBanner(scorerTeam === 0 ? 'ZWYCIĘSTWO!' : 'PRZEGRANA!', scorerTeam === 0 ? '#00e5ff' : '#ff2a6d', 4000);
-        updateHud(scorerTeam === 0 ? 'ZWYCIĘSTWO!' : 'KONIEC MECZU');
+        updateHud(scorerTeam === 0 ? 'ZWYCIĘSTWO!' : 'KONIEC');
+        // Show full Match Summary Modal!
+        const win = scorerTeam === 0;
+        const st = document.getElementById('sumTitle');
+        st.textContent = win ? 'ZWYCIĘSTWO!' : 'PORAŻKA';
+        st.style.color = win ? '#00e5ff' : '#ff5263';
+        document.getElementById('sumScore').textContent = `${sim.scoreA} : ${sim.scoreB}`;
+        document.getElementById('stMaxRally').textContent = sim.stats.maxRally;
+        document.getElementById('stPerfects').textContent = sim.stats.perfects;
+        document.getElementById('stSupers').textContent = sim.stats.supers;
+        document.getElementById('stShields').textContent = sim.stats.shields;
+        document.getElementById('matchOverModal').classList.remove('hidden');
       } else {
         sim.phase = 'scored';
         sim.phaseTimer = CFG.resetDelay;
         sim.servingTeam = scorerTeam === 0 ? 1 : 0;
-        showBanner(`${reason} +${pts} PKT`, scorerTeam === 0 ? '#00e5ff' : '#ff2a6d', 1200);
+        showBanner(`${reason} +${pts} PKT`, scorerTeam === 0 ? '#ff5263' : '#5496ff', 1150);
         updateHud(`${reason} +${pts}`);
       }
     }
@@ -1092,20 +1394,16 @@
     }
 
     // =========================================================================
-    // 9. RENDER & ANIMATION LOOP
+    // 7. RENDER & ANIMATION LOOP
     // =========================================================================
     const resize = () => {
       const w = screenEl.clientWidth, h = screenEl.clientHeight;
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
-      composer.setSize(w, h);
-      bloomPass.setSize(w, h);
+      camera.aspect = w / h; camera.updateProjectionMatrix();
+      renderer.setSize(w, h); composer.setSize(w, h); bloomPass.setSize(w, h);
     };
     window.addEventListener('resize', resize);
 
-    let lastTime = performance.now();
-    let acc = 0;
+    let lastTime = performance.now(), acc = 0;
 
     function animate(now) {
       requestAnimationFrame(animate);
@@ -1115,33 +1413,32 @@
 
       acc += frameDt;
       while (acc >= CFG.dt) { stepSim(); acc -= CFG.dt; }
-
       arenaMgr.update(frameDt, tSec);
 
       for (let i = 0; i < 2; i++) {
-        const p = sim.players[i];
-        const rig = playerRigs[i];
+        const p = sim.players[i], rig = playerRigs[i];
         if (!rig) continue;
         const holding = sim.disc.held && sim.disc.holder === p.idx;
         rig.root.position.set(-p.x, 0, p.z);
         rig.root.rotation.y = Math.atan2(-p.fx, p.fz);
         rig.update(frameDt, {
-          vx: p.vx, vz: p.vz, holding, sliding: p.sliding,
+          vx: p.vx, vz: p.vz, holding, sliding: p.sliding, shielding: p.shieldT > 0,
           perfectActive: holding && sim.phase === 'live' && p.holdT <= CFG.perfectWindow,
           time: tSec
         });
       }
 
       const d = sim.disc;
+      const sk = getActiveDiscSkin();
       discGroup.position.set(-d.x, d.h, d.z);
       discGroup.rotation.y = d.rot;
       discShadow.position.set(-d.x, 0.03, d.z);
       const shScale = Math.max(0.45, 1.15 - d.h * 0.1);
       discShadow.scale.set(shScale, shScale, 1);
 
-      const discCol = d.isSuper ? 0xff4500 : (d.isPerfect ? 0xffb703 : (d.isLob ? 0x56ffe0 : 0x80f2ff));
-      discCore.material.color.setHex(discCol);
-      discRim.material.color.setHex(d.isSuper ? 0xff6a00 : (d.isPerfect ? 0xffd166 : discCol));
+      const discCol = d.isSuper ? 0xff4500 : (d.isPerfect ? 0xffb703 : (d.isLob ? 0x56ffe0 : sk.rim));
+      discCore.material.color.setHex(d.isSuper ? 0xffaa00 : sk.core);
+      discRim.material.color.setHex(discCol);
       discLight.color.setHex(discCol);
       ribbonMat.color.setHex(discCol);
       updateRibbon(-d.x, d.h, d.z, !d.held);
@@ -1153,23 +1450,16 @@
         lobReticle.scale.set(pulse, pulse, 1);
       }
 
-      // Shockwaves update
       for (let i = shockwaves.length - 1; i >= 0; i--) {
-        const w = shockwaves[i];
-        w.life -= frameDt;
+        const w = shockwaves[i]; w.life -= frameDt;
         if (w.life <= 0) { scene.remove(w.mesh); shockwaves.splice(i, 1); }
         else {
-          const p = 1 - w.life / w.maxLife;
-          const sc = 0.6 + p * w.maxScale;
-          w.mesh.scale.set(sc, sc, 1);
-          w.mesh.material.opacity = (1 - p) * 0.85;
+          const p = 1 - w.life / w.maxLife, sc = 0.6 + p * w.maxScale;
+          w.mesh.scale.set(sc, sc, 1); w.mesh.material.opacity = (1 - p) * 0.85;
         }
       }
-
-      // Sparks update
       for (let i = sparks.length - 1; i >= 0; i--) {
-        const s = sparks[i];
-        s.life -= frameDt;
+        const s = sparks[i]; s.life -= frameDt;
         if (s.life <= 0) { scene.remove(s.mesh); sparks.splice(i, 1); }
         else {
           s.vy -= 14 * frameDt;
@@ -1181,23 +1471,27 @@
       }
 
       if (setup.inMenu) {
-        camera.position.set(Math.sin(tSec * 0.25) * 14, 13.5, -18.5 + Math.cos(tSec * 0.25) * 3);
+        camera.position.set(Math.sin(tSec * 0.24) * 14, 13.5, -18.5 + Math.cos(tSec * 0.24) * 3);
         camera.lookAt(0, 1.4, 1);
       } else {
+        const camCfg = CAMERA_PRESETS[setup.cameraPreset] || CAMERA_PRESETS.classic;
         if (camShake > 0) camShake = Math.max(0, camShake - frameDt * 2.4);
         camera.position.set(
-          baseCamPos.x - d.x * 0.14 + (Math.random() - 0.5) * camShake,
-          baseCamPos.y + (Math.random() - 0.5) * camShake,
-          baseCamPos.z
+          camCfg.pos[0] - d.x * 0.14 + (Math.random() - 0.5) * camShake,
+          camCfg.pos[1] + (Math.random() - 0.5) * camShake,
+          camCfg.pos[2]
         );
-        camera.lookAt(-d.x * 0.08, 0, 1.5);
+        camera.lookAt(-d.x * 0.08, 0, camCfg.lookZ);
       }
 
       if (setup.bloomEnabled) composer.render();
       else renderer.render(scene, camera);
     }
 
+    syncTouchVisibility();
+    applyDiscSkin();
     rebuildCharacters();
+    updateLoadoutSummary();
     startRound(0);
     setMenuVisible(true);
     requestAnimationFrame(animate);

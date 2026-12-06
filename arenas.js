@@ -30,26 +30,27 @@ export function createArenaManager(scene, cfg) {
   function buildArena(arenaId) {
     clearActive();
     const isClassic = arenaId === 'discjam';
+    const isRooftop = arenaId === 'rooftop';
     const root = new THREE.Group();
     activeGroup = root;
 
-    scene.background = new THREE.Color(isClassic ? 0x0b0e17 : 0x040814);
-    scene.fog = new THREE.FogExp2(isClassic ? 0x0e121f : 0x050b1c, 0.011);
+    scene.background = new THREE.Color(isRooftop ? 0x2a1638 : (isClassic ? 0x0b0e17 : 0x040814));
+    scene.fog = new THREE.FogExp2(isRooftop ? 0x4c2444 : (isClassic ? 0x0e121f : 0x050b1c), 0.01);
 
-    // Rich Stadium Lighting (warm overhead floodlights + red near / blue far bounce)
-    addLight(new THREE.HemisphereLight(isClassic ? 0xfff0dd : 0x8cb8ff, 0x1a1420, 0.95));
+    // Rich Stadium Lighting
+    addLight(new THREE.HemisphereLight(isRooftop ? 0xffb87a : (isClassic ? 0xfff0dd : 0x8cb8ff), 0x1a1420, isRooftop ? 1.15 : 0.95));
 
-    const overhead = addLight(new THREE.DirectionalLight(0xfff7eb, 1.65));
-    overhead.position.set(10, 28, -8);
+    const overhead = addLight(new THREE.DirectionalLight(isRooftop ? 0xffb366 : 0xfff7eb, isRooftop ? 2.0 : 1.65));
+    overhead.position.set(isRooftop ? -14 : 10, isRooftop ? 18 : 28, isRooftop ? 22 : -8);
     overhead.castShadow = true;
     overhead.shadow.mapSize.set(1024, 1024);
     overhead.shadow.camera.left = -16; overhead.shadow.camera.right = 16;
     overhead.shadow.camera.top = 18; overhead.shadow.camera.bottom = -18;
 
-    const nearRedLight = addLight(new THREE.PointLight(isClassic ? 0xff2a3c : 0x00e5ff, 3.2, 26));
+    const nearRedLight = addLight(new THREE.PointLight(isClassic ? 0xff2a3c : (isRooftop ? 0xff9f1c : 0x00e5ff), 3.0, 26));
     nearRedLight.position.set(0, 4.5, -cfg.halfL);
 
-    const farBlueLight = addLight(new THREE.PointLight(isClassic ? 0x2668ff : 0xff2a6d, 3.2, 26));
+    const farBlueLight = addLight(new THREE.PointLight(isClassic ? 0x2668ff : (isRooftop ? 0xff5e62 : 0xff2a6d), 3.0, 26));
     farBlueLight.position.set(0, 4.5, cfg.halfL);
 
     // PBR Textured Court Floor
@@ -222,21 +223,36 @@ export function createArenaManager(scene, cfg) {
     jumboGroup.add(jumboScreen);
     root.add(jumboGroup);
 
-    // Back stadium glass gallery & dark architectural wall
-    const backWall = new THREE.Mesh(
-      new THREE.BoxGeometry(cfg.halfW * 2 + 18, 6.5, 1.0),
-      new THREE.MeshStandardMaterial({ color: 0x121824, roughness: 0.7, metalness: 0.4 })
-    );
-    backWall.position.set(0, 3.0, cfg.halfL + 6.5);
-    root.add(backWall);
+    // Back stadium glass gallery OR Sunset Rooftop City Skyline
+    if (isRooftop) {
+      const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(10, 32), new THREE.MeshBasicMaterial({ color: 0xffb347 }));
+      sunDisc.position.set(-10, 12, 54); sunDisc.rotation.y = Math.PI;
+      root.add(sunDisc);
+      const bldgMat = new THREE.MeshStandardMaterial({ color: 0x1a132c, roughness: 0.78 });
+      const winMat = new THREE.MeshBasicMaterial({ color: 0xffd47a });
+      [[-28, 34, 7, 22], [-18, 38, 6.5, 30], [-7, 42, 8, 26], [5, 44, 7.5, 34], [17, 38, 7, 28], [28, 33, 8, 22]].forEach(([bx, bz, bw, bh]) => {
+        const b = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bw), bldgMat);
+        b.position.set(bx, bh / 2 - 4, bz);
+        root.add(b);
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.65, 0.3, bw + 0.14), winMat);
+        strip.position.set(bx, bh - 7, bz);
+        root.add(strip);
+      });
+    } else {
+      const backWall = new THREE.Mesh(
+        new THREE.BoxGeometry(cfg.halfW * 2 + 18, 6.5, 1.0),
+        new THREE.MeshStandardMaterial({ color: 0x121824, roughness: 0.7, metalness: 0.4 })
+      );
+      backWall.position.set(0, 3.0, cfg.halfL + 6.5);
+      root.add(backWall);
 
-    // Illuminated cyan/white stadium upper gallery windows (Image 1 & 5 background!)
-    const galleryMat = new THREE.MeshBasicMaterial({ color: 0x385e70 });
-    for (let gx = -14; gx <= 14; gx += 3.5) {
-      const win = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 1.6), galleryMat);
-      win.position.set(gx, 4.1, cfg.halfL + 5.95);
-      win.rotation.y = Math.PI;
-      root.add(win);
+      const galleryMat = new THREE.MeshBasicMaterial({ color: 0x385e70 });
+      for (let gx = -14; gx <= 14; gx += 3.5) {
+        const win = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 1.6), galleryMat);
+        win.position.set(gx, 4.1, cfg.halfL + 5.95);
+        win.rotation.y = Math.PI;
+        root.add(win);
+      }
     }
 
     // 4 Heavy Corner Stadium Floodlight Pylons

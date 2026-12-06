@@ -182,7 +182,6 @@ export function createCourtPBRTextures(arenaId) {
   albedoTex.anisotropy = 8;
 
   if (arenaId === 'discjam') {
-    // Draw immediately with procedural clay, then hot-upgrade when real PNG finishes loading
     drawDiscJamCourt(ctx, W, H, null);
     albedoTex.needsUpdate = true;
 
@@ -192,6 +191,25 @@ export function createCourtPBRTextures(arenaId) {
       albedoTex.needsUpdate = true;
     };
     img.src = './assets/terracotta_court.jpg';
+  } else if (arenaId === 'rooftop') {
+    // Sunset Rooftop: Painted concrete US-Open style (cobalt inner + warm terracotta outer)
+    ctx.fillStyle = '#a8442a';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#1f4d87';
+    ctx.fillRect(58, 92, W - 116, H - 184);
+    addSurfaceGrain(ctx, W, H, 0.075, 28000);
+    addScuffMarks(ctx, W, H, 'rgba(255,245,230,0.08)', 50);
+    ctx.strokeStyle = '#fff8ea'; ctx.lineWidth = 10;
+    ctx.strokeRect(58, 92, W - 116, H - 184);
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(58, H * 0.29); ctx.lineTo(W - 58, H * 0.29);
+    ctx.moveTo(58, H * 0.71); ctx.lineTo(W - 58, H * 0.71);
+    ctx.moveTo(W / 2, 92); ctx.lineTo(W / 2, H - 92);
+    ctx.stroke();
+    drawBullseye(ctx, W / 2, H * 0.21, '#ffb703');
+    drawBullseye(ctx, W / 2, H * 0.79, '#fb8500');
+    albedoTex.needsUpdate = true;
   } else {
     // Secondary Arena: Neon Cyber-Arena
     const grad = ctx.createLinearGradient(0, 0, 0, H);
