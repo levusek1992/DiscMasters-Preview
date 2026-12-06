@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,600;0,700;1,700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
   <script type="importmap">
     {
       "imports": {
@@ -279,6 +280,62 @@
     .sum-stat-v { font-size: 21px; font-weight: 700; color: var(--cyan); }
     .sum-stat-l { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; }
 
+    /* ONLINE LOBBY & FIFA LEAGUE UI */
+    .league-card {
+      background: linear-gradient(155deg, rgba(25, 38, 72, 0.85), rgba(10, 16, 32, 0.92));
+      border: 1.5px solid rgba(255, 209, 102, 0.45);
+      border-radius: 11px; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px;
+    }
+    .league-head { display: flex; align-items: center; gap: 10px; }
+    .league-crest {
+      width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+      font-size: 24px; background: rgba(255,255,255,0.08); border: 2px solid var(--gold);
+      box-shadow: 0 0 14px rgba(255, 209, 102, 0.35);
+    }
+    .league-name { font-size: 16px; font-weight: 700; letter-spacing: 0.8px; }
+    .league-pts { font-size: 11px; color: var(--muted); }
+    .league-bar-bg { width: 100%; height: 8px; background: rgba(255,255,255,0.12); border-radius: 5px; overflow: hidden; }
+    .league-bar-fill { height: 100%; background: linear-gradient(90deg, #ffd166, #ff8800, #ff2e44); transition: width 0.45s ease; }
+    .league-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+
+    .lobby-list {
+      max-height: 155px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;
+      padding-right: 4px;
+    }
+    .lobby-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 9px; padding: 6px 10px; font-size: 12px;
+    }
+    .lobby-player-info { display: flex; align-items: center; gap: 8px; }
+    .lobby-nick { font-weight: 700; color: #fff; }
+    .lobby-sub { font-size: 10px; color: var(--muted); }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 5px; }
+    .status-dot.online { background: #00f59b; box-shadow: 0 0 8px #00f59b; }
+    .status-dot.connecting { background: #ffd166; }
+    .status-dot.offline { background: #ff4d6d; }
+
+    .duel-btn {
+      background: linear-gradient(135deg, #ff2e44, #ff8800); color: #fff; border: none;
+      border-radius: 7px; padding: 5px 11px; font-family: var(--font-ui); font-size: 11px; font-weight: 700;
+      cursor: pointer; transition: transform 0.12s ease;
+    }
+    .duel-btn:hover { transform: scale(1.05); }
+    .duel-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .nick-input {
+      width: 100%; padding: 10px 14px; border-radius: 10px; border: 1.5px solid rgba(0,229,255,0.45);
+      background: rgba(6, 12, 26, 0.92); color: #fff; font-family: var(--font-ui);
+      font-size: 16px; font-weight: 700; text-align: center; outline: none; margin: 12px 0;
+    }
+    .nick-input:focus { border-color: var(--cyan); box-shadow: 0 0 16px rgba(0,229,255,0.35); }
+    .league-delta-pill {
+      display: inline-block; padding: 4px 12px; border-radius: 8px; font-size: 14px; font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .league-delta-pill.up { background: rgba(0, 245, 155, 0.18); color: #00f59b; border: 1px solid #00f59b; }
+    .league-delta-pill.down { background: rgba(255, 46, 68, 0.18); color: #ff5263; border: 1px solid #ff5263; }
+
     /* =====================================================================
        ESPORTS BROADCAST IN-GAME HUD
        ===================================================================== */
@@ -444,6 +501,7 @@
             <div class="menu-logo">DISCMASTERS</div>
             <div class="tab-bar">
               <button class="tab-btn active" data-tab="play">GRAJ</button>
+              <button class="tab-btn" data-tab="online">ONLINE / LIGA</button>
               <button class="tab-btn" data-tab="roster">ZAWODNICY (4)</button>
               <button class="tab-btn" data-tab="custom">PERSONALIZACJA</button>
               <button class="tab-btn" data-tab="options">OPCJE</button>
@@ -501,6 +559,45 @@
                 <button class="choice-btn" data-pts="15"><span class="c-name">Szybki (15 pkt)</span></button>
                 <button class="choice-btn selected" data-pts="30"><span class="c-name">Standard (30 pkt)</span></button>
                 <button class="choice-btn" data-pts="50"><span class="c-name">Turniejowy (50 pkt)</span></button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 1.5: ONLINE LOBBY & FIFA ULTIMATE LEAGUE -->
+          <div id="tab-online" class="tab-pane">
+            <div class="grid-2">
+              <div class="league-card">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <div class="sec-title" style="margin:0;">Twój Profil & Liga (Ultimate)</div>
+                  <button id="btnChangeNick" class="emu-btn" style="padding:2px 8px; font-size:10px;">✏️ Zmień nick</button>
+                </div>
+                <div class="league-head">
+                  <div class="league-crest" id="lgIcon">🥉</div>
+                  <div>
+                    <div class="league-name" id="lgName">Brąz III</div>
+                    <div class="league-pts" id="lgNickPts">Gracz • 0 pkt</div>
+                  </div>
+                </div>
+                <div class="league-bar-bg"><div class="league-bar-fill" id="lgBarFill" style="width:0%"></div></div>
+                <div class="league-meta">
+                  <span id="lgRecord">Bilans: 0W - 0P</span>
+                  <span id="lgStreak">🔥 Seria: 0</span>
+                  <span id="lgNext">Do awansu: 100 pkt</span>
+                </div>
+              </div>
+
+              <div class="card-box" style="display:flex; flex-direction:column; gap:6px;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <div class="sec-title" style="margin:0;">Gracze Online (Wyzwij 1v1)</div>
+                  <span id="onlineStatusBadge" style="font-size:10px; color:var(--muted);">
+                    <span class="status-dot connecting"></span>Łączenie...
+                  </span>
+                </div>
+                <div id="lobbyPlayersList" class="lobby-list">
+                  <div style="font-size:11px; color:var(--muted); padding:10px 4px; text-align:center;">
+                    Szukanie zalogowanych graczy...
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -569,11 +666,44 @@
         </div>
       </div>
 
+      <!-- NICKNAME ONBOARDING MODAL -->
+      <div id="nickModal" class="menu-overlay hidden" style="z-index:50;">
+        <div class="summary-card" style="border-color: var(--cyan);">
+          <div class="sum-title" style="font-size:24px; color:var(--cyan);">WITAJ W DISCMASTERS</div>
+          <div style="font-size:12px; color:var(--muted);">Podaj swój nick zawodnika, aby wejść do lobby Online i rozpocząć wspinaczkę w ligach Ultimate!</div>
+          <input id="nickInput" class="nick-input" type="text" maxlength="16" placeholder="Twój nick (np. RadekPro)" autocomplete="off" />
+          <button id="btnSaveNick" class="play-btn" style="padding:10px 34px;">WEJDŹ DO GRY</button>
+        </div>
+      </div>
+
+      <!-- INCOMING DUEL CHALLENGE MODAL -->
+      <div id="challengeInModal" class="menu-overlay hidden" style="z-index:45;">
+        <div class="summary-card" style="border-color: var(--red);">
+          <div class="sum-title" style="font-size:22px; color:var(--gold);">⚔️ WYZWANIE NA POJEDYNEK!</div>
+          <div id="challengeInText" style="font-size:14px; margin:10px 0 16px; color:#fff;">Gracz wyzywa Cię na mecz 1v1!</div>
+          <div style="display:flex; gap:10px; justify-content:center;">
+            <button id="btnAcceptDuel" class="play-btn" style="padding:9px 24px;">AKCEPTUJ</button>
+            <button id="btnDeclineDuel" class="emu-btn" style="padding:9px 18px;">ODRZUĆ</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- OUTGOING CHALLENGE WAITING MODAL -->
+      <div id="challengeOutModal" class="menu-overlay hidden" style="z-index:45;">
+        <div class="summary-card" style="border-color: var(--cyan);">
+          <div class="sum-title" style="font-size:22px; color:var(--cyan);">⚔️ WYSŁANO WYZWANIE</div>
+          <div id="challengeOutText" style="font-size:13px; margin:10px 0 16px; color:var(--muted);">Oczekiwanie na odpowiedź przeciwnika...</div>
+          <button id="btnCancelDuel" class="emu-btn" style="padding:9px 22px;">ANULUJ</button>
+        </div>
+      </div>
+
       <!-- MATCH END SUMMARY MODAL -->
       <div id="matchOverModal" class="menu-overlay hidden">
         <div class="summary-card">
           <div class="sum-title" id="sumTitle">ZWYCIĘSTWO!</div>
           <div class="sum-score" id="sumScore">30 : 18</div>
+          <div id="sumLeagueDelta" class="league-delta-pill up">+35 PKT • 🥉 Brąz III</div>
+          <div id="sumPromoBanner" style="font-size:13px; font-weight:700; color:var(--gold); margin-bottom:8px; display:none;"></div>
           <div class="sum-stats">
             <div class="sum-stat"><div class="sum-stat-v" id="stMaxRally">0</div><div class="sum-stat-l">Najdłuższa wymiana</div></div>
             <div class="sum-stat"><div class="sum-stat-v" id="stPerfects">0</div><div class="sum-stat-l">Perfect Throws</div></div>
@@ -662,6 +792,8 @@
     import { createArenaManager } from './arenas.js';
     import { createCharacterRig, CHARACTER_ROSTER } from './characters.js';
     import { createAudioEngine } from './audio.js';
+    import { createProfileManager } from './league.js';
+    import { createOnlineManager } from './online.js';
 
     // =========================================================================
     // 1. DISCS, TEAM COLORS, CONFIG & PERSISTENT SETTINGS
@@ -742,6 +874,174 @@
     audio.setMusicVolume(setup.musicVol / 100);
 
     // =========================================================================
+    // 1.5. PLAYER PROFILE, FIFA ULTIMATE LEAGUE & ONLINE LOBBY MANAGER
+    // =========================================================================
+    const profileMgr = createProfileManager();
+    let onlineSession = null; // null (offline) | { matchId, role: 'host'|'guest', opponentNick, opponentChar }
+    let remoteGuestInput = { moveX: 0, moveZ: 0, throw: false, lob: false, slide: false, shield: false, curveL: false, curveR: false };
+
+    function refreshLeagueUI() {
+      const p = profileMgr.get();
+      const prog = profileMgr.getProgress();
+      document.getElementById('lgIcon').textContent = prog.league.icon;
+      const nm = document.getElementById('lgName');
+      nm.textContent = prog.league.name;
+      nm.style.color = prog.league.color;
+      document.getElementById('lgNickPts').textContent = `${p.nick || 'Gość'} • ${p.points} pkt`;
+      document.getElementById('lgBarFill').style.width = `${prog.pct}%`;
+      document.getElementById('lgRecord').textContent = `Bilans: ${p.wins}W - ${p.losses}P`;
+      document.getElementById('lgStreak').textContent = `🔥 Seria: ${p.streak}`;
+      document.getElementById('lgNext').textContent = prog.needed > 0 ? `Do awansu: ${prog.needed} pkt` : 'MAX LIGA 👑';
+    }
+
+    const online = createOnlineManager({
+      getProfile: () => profileMgr.get(),
+      getLoadout: () => {
+        const lg = profileMgr.getLeague();
+        return {
+          charId: setup.p1Char,
+          arena: setup.arena,
+          pointsToWin: setup.pointsToWin,
+          leagueName: lg.name,
+          leagueIcon: lg.icon,
+          leagueColor: lg.color
+        };
+      },
+      callbacks: {
+        onStatusChange: (state, label) => {
+          const el = document.getElementById('onlineStatusBadge');
+          if (el) el.innerHTML = `<span class="status-dot ${state}"></span>${label}`;
+        },
+        onPlayersUpdated: (players, totalCount) => {
+          const el = document.getElementById('onlineStatusBadge');
+          if (el && online.isConnected()) {
+            el.innerHTML = `<span class="status-dot online"></span>Online (${totalCount} w lobby)`;
+          }
+          const list = document.getElementById('lobbyPlayersList');
+          if (!list) return;
+          if (players.length === 0) {
+            list.innerHTML = `<div style="font-size:11px; color:var(--muted); padding:12px 6px; text-align:center;">
+              Jesteś zalogowany jako <strong style="color:#fff;">${profileMgr.get().nick}</strong>.<br/>
+              Brak innych graczy w tej chwili — otwórz 2. kartę lub wyślij link znajomemu, aby zagrać 1v1 Online (albo wbijaj punkty ligowe z Botem w zakładce GRAJ!).
+            </div>`;
+            return;
+          }
+          list.innerHTML = '';
+          players.forEach(pl => {
+            const row = document.createElement('div');
+            row.className = 'lobby-row';
+            const busy = pl.status === 'ingame';
+            row.innerHTML = `
+              <div class="lobby-player-info">
+                <span style="font-size:18px;">${pl.leagueIcon || '🥉'}</span>
+                <div>
+                  <div class="lobby-nick">${pl.nick}</div>
+                  <div class="lobby-sub">${pl.leagueName || 'Brąz III'} • ${pl.points || 0} pkt • ${(pl.charId || 'vex').toUpperCase()}</div>
+                </div>
+              </div>
+              <button class="duel-btn" ${busy ? 'disabled' : ''}>${busy ? 'W MECZU' : '⚔️ WYZWIJ'}</button>
+            `;
+            const btn = row.querySelector('.duel-btn');
+            if (!busy) {
+              btn.onclick = () => {
+                audio.unlock(); audio.playClick();
+                if (online.sendChallenge(pl)) {
+                  document.getElementById('challengeOutText').textContent = `Oczekiwanie na odpowiedź gracza ${pl.nick}...`;
+                  document.getElementById('challengeOutModal').classList.remove('hidden');
+                }
+              };
+            }
+            list.appendChild(row);
+          });
+        },
+        onIncomingChallenge: (ch) => {
+          audio.unlock(); audio.playPerfect();
+          document.getElementById('challengeInText').innerHTML =
+            `<strong>${ch.fromNick}</strong> (${ch.fromLeague} • ${ch.fromPoints} pkt)<br/>wyzywa Cię na pojedynek 1v1 Online (do ${ch.pointsToWin} pkt)!`;
+          document.getElementById('challengeInModal').classList.remove('hidden');
+        },
+        onChallengeCancelled: (reason) => {
+          document.getElementById('challengeInModal').classList.add('hidden');
+          document.getElementById('challengeOutModal').classList.add('hidden');
+          showBanner(reason, '#ffd166', 1800);
+        },
+        onMatchStart: (session) => {
+          document.getElementById('challengeInModal').classList.add('hidden');
+          document.getElementById('challengeOutModal').classList.add('hidden');
+          onlineSession = session;
+          setup.vsBot = false;
+          setup.arena = session.arena || 'discjam';
+          setup.pointsToWin = session.pointsToWin || 30;
+          CFG.pointsToWin = setup.pointsToWin;
+          arenaMgr.buildArena(setup.arena);
+          if (session.role === 'host') {
+            setup.p2Char = session.opponentChar || 'kora';
+          } else {
+            const myChar = setup.p1Char;
+            setup.p1Char = session.opponentChar || 'vex';
+            setup.p2Char = myChar;
+          }
+          setMenuVisible(false);
+          showBanner(`ONLINE 1v1 VS ${session.opponentNick}!`, '#00f59b', 1500);
+        },
+        onRemoteInput: (inp) => {
+          remoteGuestInput = inp;
+        },
+        onRemoteState: (st) => {
+          if (!onlineSession || onlineSession.role !== 'guest') return;
+          const prevRally = sim.rally;
+          const prevPhase = sim.phase;
+          sim.phase = st.ph;
+          sim.scoreA = st.sA;
+          sim.scoreB = st.sB;
+          sim.rally = st.rl;
+          sim.players[0].x = st.p0[0]; sim.players[0].z = st.p0[1]; sim.players[0].vx = st.p0[2]; sim.players[0].vz = st.p0[3];
+          sim.players[0].fx = st.p0[4]; sim.players[0].fz = st.p0[5]; sim.players[0].sliding = !!st.p0[6]; sim.players[0].shieldT = st.p0[7] ? 0.2 : 0;
+          sim.players[1].x = st.p1[0]; sim.players[1].z = st.p1[1]; sim.players[1].vx = st.p1[2]; sim.players[1].vz = st.p1[3];
+          sim.players[1].fx = st.p1[4]; sim.players[1].fz = st.p1[5]; sim.players[1].sliding = !!st.p1[6]; sim.players[1].shieldT = st.p1[7] ? 0.2 : 0;
+          sim.players[1].superCharge = st.scB || 0;
+          sim.disc.x = st.d[0]; sim.disc.z = st.d[1]; sim.disc.h = st.d[2]; sim.disc.held = !!st.d[3];
+          sim.disc.holder = st.d[4]; sim.disc.isLob = !!st.d[5]; sim.disc.lobTx = st.d[6]; sim.disc.lobTz = st.d[7];
+          sim.disc.isPerfect = !!st.d[8]; sim.disc.isSuper = !!st.d[9]; sim.disc.rot += 0.32;
+          if (sim.rally !== prevRally) audio.playCatch();
+          updateHud();
+          if (sim.phase === 'over' && prevPhase !== 'over') {
+            showMatchOverSummary(sim.scoreB >= sim.scoreA);
+          }
+        },
+        onOpponentLeft: (opp) => {
+          onlineSession = null;
+          setMenuVisible(true);
+          showBanner(`${opp} opuścił mecz`, '#ff5263', 2000);
+        }
+      }
+    });
+
+    // Nickname Modal & Challenge Modal buttons
+    const nickModal = document.getElementById('nickModal');
+    const nickInput = document.getElementById('nickInput');
+    function openNickModal() {
+      nickInput.value = profileMgr.get().nick || '';
+      nickModal.classList.remove('hidden');
+      setTimeout(() => nickInput.focus(), 60);
+    }
+    function submitNick() {
+      const val = nickInput.value.trim();
+      if (val.length < 2) { nickInput.focus(); return; }
+      audio.unlock(); audio.playClick();
+      profileMgr.setNick(val);
+      nickModal.classList.add('hidden');
+      refreshLeagueUI();
+      online.connect();
+    }
+    document.getElementById('btnSaveNick').onclick = submitNick;
+    nickInput.addEventListener('keydown', e => { if (e.key === 'Enter') submitNick(); });
+    document.getElementById('btnChangeNick').onclick = () => { audio.playClick(); openNickModal(); };
+    document.getElementById('btnAcceptDuel').onclick = () => { audio.unlock(); audio.playClick(); online.acceptIncomingChallenge(); };
+    document.getElementById('btnDeclineDuel').onclick = () => { audio.playClick(); document.getElementById('challengeInModal').classList.add('hidden'); online.declineIncomingChallenge(); };
+    document.getElementById('btnCancelDuel').onclick = () => { audio.playClick(); document.getElementById('challengeOutModal').classList.add('hidden'); online.cancelOutgoingChallenge(); };
+
+    // =========================================================================
     // 2. THREE.JS RENDERER, IBL & UNREAL BLOOM
     // =========================================================================
     const screenEl = document.getElementById('screen');
@@ -785,8 +1085,14 @@
       scene.add(r1.root, r2.root);
       playerRigs = [r1, r2];
 
-      document.getElementById('alphaLabel').textContent = `${setup.p1Char.toUpperCase()} (TY)`;
-      document.getElementById('bravoLabel').textContent = `${setup.p2Char.toUpperCase()} (${setup.vsBot ? 'BOT' : 'P2'})`;
+      const myNick = profileMgr.get().nick || setup.p1Char.toUpperCase();
+      if (onlineSession) {
+        document.getElementById('alphaLabel').textContent = onlineSession.role === 'host' ? `${myNick} (TY)` : onlineSession.opponentNick;
+        document.getElementById('bravoLabel').textContent = onlineSession.role === 'guest' ? `${myNick} (TY)` : onlineSession.opponentNick;
+      } else {
+        document.getElementById('alphaLabel').textContent = `${myNick} (${setup.p1Char.toUpperCase()})`;
+        document.getElementById('bravoLabel').textContent = `${setup.p2Char.toUpperCase()} (${setup.vsBot ? 'BOT' : 'P2'})`;
+      }
     }
 
     // Hollow-Ring Disc (supports all 5 Disc Skins live!)
@@ -1156,12 +1462,18 @@
 
     function setMenuVisible(visible) {
       setup.inMenu = visible;
+      if (visible && onlineSession) {
+        online.leaveMatch(true);
+        onlineSession = null;
+      }
+      online.setStatus(visible ? 'lobby' : 'ingame');
       document.getElementById('mainMenu').classList.toggle('hidden', !visible);
       document.getElementById('matchOverModal').classList.add('hidden');
       ['hudTop', 'superWrap', 'hudMenuBtn', 'touchLayer'].forEach(id => {
         document.getElementById(id).classList.toggle('hud-hidden', visible);
       });
       if (!visible) { audio.unlock(); resetMatch(); }
+      else { refreshLeagueUI(); }
     }
 
     document.getElementById('btnStartMatch').onclick = () => { audio.unlock(); audio.playClick(); setMenuVisible(false); };
@@ -1229,6 +1541,9 @@
     }
 
     function sampleP2Input() {
+      if (onlineSession && onlineSession.role === 'host') {
+        return remoteGuestInput;
+      }
       if (setup.vsBot) {
         const tune = BOT_TUNING[setup.difficulty];
         const me = sim.players[1], d = sim.disc;
@@ -1272,11 +1587,22 @@
     function stepSim() {
       if (setup.inMenu) return;
       sim.tick++;
+
+      // Online Guest sends local input at 30 Hz and lets Host run authoritative physics
+      if (onlineSession && onlineSession.role === 'guest') {
+        if (sim.tick % 2 === 0) online.sendGuestInput(sampleP1Input());
+        return;
+      }
+
       const dt = CFG.dt;
-      if (sim.phase === 'over') return;
+      if (sim.phase === 'over') {
+        if (onlineSession && onlineSession.role === 'host' && sim.tick % 10 === 0) broadcastHostState();
+        return;
+      }
       if (sim.phase === 'scored') {
         sim.phaseTimer -= dt;
         if (sim.phaseTimer <= 0) startRound(sim.servingTeam);
+        if (onlineSession && onlineSession.role === 'host' && sim.tick % 2 === 0) broadcastHostState();
         return;
       }
 
@@ -1488,6 +1814,57 @@
         sim.players[i].prevSlide = inputs[i].slide;
         sim.players[i].prevShield = inputs[i].shield;
       }
+
+      if (onlineSession && onlineSession.role === 'host' && sim.tick % 2 === 0) {
+        broadcastHostState();
+      }
+    }
+
+    function broadcastHostState() {
+      const p0 = sim.players[0], p1 = sim.players[1], d = sim.disc;
+      const r = v => Math.round(v * 100) / 100;
+      online.sendMatchState({
+        ph: sim.phase, sA: sim.scoreA, sB: sim.scoreB, rl: sim.rally, scB: Math.round(p1.superCharge),
+        p0: [r(p0.x), r(p0.z), r(p0.vx), r(p0.vz), r(p0.fx), r(p0.fz), p0.sliding ? 1 : 0, p0.shieldT > 0 ? 1 : 0],
+        p1: [r(p1.x), r(p1.z), r(p1.vx), r(p1.vz), r(p1.fx), r(p1.fz), p1.sliding ? 1 : 0, p1.shieldT > 0 ? 1 : 0],
+        d:  [r(d.x), r(d.z), r(d.h), d.held ? 1 : 0, d.holder, d.isLob ? 1 : 0, r(d.lobTx), r(d.lobTz), d.isPerfect ? 1 : 0, d.isSuper ? 1 : 0]
+      });
+    }
+
+    function showMatchOverSummary(playerWon) {
+      const st = document.getElementById('sumTitle');
+      st.textContent = playerWon ? 'ZWYCIĘSTWO!' : 'PORAŻKA';
+      st.style.color = playerWon ? '#00e5ff' : '#ff5263';
+      document.getElementById('sumScore').textContent = `${sim.scoreA} : ${sim.scoreB}`;
+      document.getElementById('stMaxRally').textContent = sim.stats.maxRally;
+      document.getElementById('stPerfects').textContent = sim.stats.perfects;
+      document.getElementById('stSupers').textContent = sim.stats.supers;
+      document.getElementById('stShields').textContent = sim.stats.shields;
+
+      // Record FIFA Ultimate League points!
+      const res = profileMgr.recordMatchResult({
+        won: playerWon,
+        isOnline: !!onlineSession,
+        botDifficulty: setup.difficulty
+      });
+      const deltaEl = document.getElementById('sumLeagueDelta');
+      const sign = res.delta >= 0 ? '+' : '';
+      deltaEl.className = `league-delta-pill ${res.delta >= 0 ? 'up' : 'down'}`;
+      deltaEl.textContent = `${sign}${res.delta} PKT ${res.streakBonus ? '(+10 🔥)' : ''} • ${res.newLeague.icon} ${res.newLeague.name} (${profileMgr.get().points} pkt)`;
+
+      const promo = document.getElementById('sumPromoBanner');
+      if (res.promoted) {
+        promo.style.display = 'block';
+        promo.textContent = `🏆 AWANS DO NOWEJ LIGI: ${res.newLeague.icon} ${res.newLeague.name}!`;
+      } else if (res.relegated) {
+        promo.style.display = 'block';
+        promo.textContent = `⬇️ SPADEK DO LIGI: ${res.newLeague.name}`;
+      } else {
+        promo.style.display = 'none';
+      }
+      refreshLeagueUI();
+      online.publishPresence();
+      document.getElementById('matchOverModal').classList.remove('hidden');
     }
 
     function awardPoint(scorerTeam, reason) {
@@ -1504,17 +1881,8 @@
       if (sim.scoreA >= CFG.pointsToWin || sim.scoreB >= CFG.pointsToWin) {
         sim.phase = 'over';
         updateHud(scorerTeam === 0 ? 'ZWYCIĘSTWO!' : 'KONIEC');
-        // Show full Match Summary Modal!
-        const win = scorerTeam === 0;
-        const st = document.getElementById('sumTitle');
-        st.textContent = win ? 'ZWYCIĘSTWO!' : 'PORAŻKA';
-        st.style.color = win ? '#00e5ff' : '#ff5263';
-        document.getElementById('sumScore').textContent = `${sim.scoreA} : ${sim.scoreB}`;
-        document.getElementById('stMaxRally').textContent = sim.stats.maxRally;
-        document.getElementById('stPerfects').textContent = sim.stats.perfects;
-        document.getElementById('stSupers').textContent = sim.stats.supers;
-        document.getElementById('stShields').textContent = sim.stats.shields;
-        document.getElementById('matchOverModal').classList.remove('hidden');
+        if (onlineSession && onlineSession.role === 'host') broadcastHostState();
+        showMatchOverSummary(scorerTeam === 0);
       } else {
         sim.phase = 'scored';
         sim.phaseTimer = CFG.resetDelay;
@@ -1615,15 +1983,16 @@
         }
       }
 
-      // Sync live touch button ready / cooldown visual states
-      const p0 = sim.players[0];
-      const p0NearNet = Math.abs(p0.z) <= 4.8 && !(sim.disc.held && sim.disc.holder === 0);
-      document.getElementById('btnTouchThrow')?.classList.toggle('ready-glow', sim.disc.held && sim.disc.holder === 0);
-      document.getElementById('btnTouchSlide')?.classList.toggle('cooldown', p0.slideCd > 0);
+      // Sync live touch button ready / cooldown visual states (supports both Host P0 and Guest P1!)
+      const myIdx = (onlineSession && onlineSession.role === 'guest') ? 1 : 0;
+      const pMe = sim.players[myIdx];
+      const meNearNet = Math.abs(pMe.z) <= 4.8 && !(sim.disc.held && sim.disc.holder === myIdx);
+      document.getElementById('btnTouchThrow')?.classList.toggle('ready-glow', sim.disc.held && sim.disc.holder === myIdx);
+      document.getElementById('btnTouchSlide')?.classList.toggle('cooldown', pMe.slideCd > 0);
       const batBtn = document.getElementById('btnTouchShield');
       if (batBtn) {
-        batBtn.classList.toggle('cooldown', p0.shieldCd > 0 || !p0NearNet);
-        batBtn.classList.toggle('ready-glow', p0NearNet && p0.shieldCd <= 0);
+        batBtn.classList.toggle('cooldown', pMe.shieldCd > 0 || !meNearNet);
+        batBtn.classList.toggle('ready-glow', meNearNet && pMe.shieldCd <= 0);
       }
 
       if (setup.inMenu) {
@@ -1631,16 +2000,17 @@
         camera.lookAt(0, 1.8, 2);
       } else {
         const camCfg = CAMERA_PRESETS[setup.cameraPreset] || CAMERA_PRESETS.classic;
+        const viewFlip = (onlineSession && onlineSession.role === 'guest') ? -1 : 1;
         if (camShake > 0) camShake = Math.max(0, camShake - frameDt * 2.4);
-        const targetCamX = camCfg.pos[0] - d.x * 0.22;
+        const targetCamX = (camCfg.pos[0] - d.x * 0.22) * viewFlip;
         const targetCamY = camCfg.pos[1] + (d.isLob ? 1.1 : 0);
-        const targetCamZ = camCfg.pos[2] + (sim.rally > 3 ? 0.8 : 0);
+        const targetCamZ = (camCfg.pos[2] + (sim.rally > 3 ? 0.8 : 0)) * viewFlip;
         camera.position.x += (targetCamX - camera.position.x) * Math.min(1, frameDt * 6);
         camera.position.y += (targetCamY - camera.position.y) * Math.min(1, frameDt * 6);
         camera.position.z += (targetCamZ - camera.position.z) * Math.min(1, frameDt * 6);
         camera.position.x += (Math.random() - 0.5) * camShake;
         camera.position.y += (Math.random() - 0.5) * camShake;
-        camera.lookAt(-d.x * 0.12, camCfg.lookY ?? 1.2, camCfg.lookZ);
+        camera.lookAt(-d.x * 0.12, camCfg.lookY ?? 1.2, camCfg.lookZ * viewFlip);
       }
 
       if (setup.bloomEnabled) composer.render();
@@ -1651,8 +2021,14 @@
     applyDiscSkin();
     rebuildCharacters();
     updateLoadoutSummary();
+    refreshLeagueUI();
     startRound(0);
     setMenuVisible(true);
+    if (!profileMgr.get().nick) {
+      openNickModal();
+    } else {
+      online.connect();
+    }
     requestAnimationFrame(animate);
   </script>
 </body>
