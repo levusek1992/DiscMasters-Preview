@@ -105,6 +105,13 @@ export function createAudioEngine() {
     playWallBounce: () => { tone(520, 260, 0.1, 'square', 0.12); noiseBurst(0.06, 1800, 0.09); },
     playSlide: () => { tone(200, 85, 0.16, 'sawtooth', 0.09); noiseBurst(0.18, 950, 0.12); },
     playShield: () => { tone(380, 1180, 0.18, 'triangle', 0.18); tone(760, 1520, 0.15, 'sine', 0.12, 0.03); },
+    playBatSwing: () => { noiseBurst(0.11, 1600, 0.14); tone(260, 110, 0.1, 'triangle', 0.1); },
+    playBatCrack: () => {
+      // Classic metallic aluminum baseball bat PING-CRACK!
+      tone(1480, 920, 0.22, 'sine', 0.24);
+      tone(2150, 1780, 0.18, 'triangle', 0.16);
+      noiseBurst(0.08, 2600, 0.22);
+    },
     playGoal: (isPlayer) => {
       if (isPlayer) {
         tone(440, 554, 0.14, 'triangle', 0.18, 0);

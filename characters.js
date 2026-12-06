@@ -76,14 +76,49 @@ export function createCharacterRig(charId, teamColorHex) {
   perfectRing.position.y = 0.05;
   root.add(perfectRing);
 
-  // Active Net-Block Energy Shield Dome (like Disc Jam Screenshot #3!)
-  const shieldMat = new THREE.MeshBasicMaterial({
-    color: 0x66f0ff, transparent: true, opacity: 0.0, side: THREE.DoubleSide,
+  // Active Baseball Bat Swing Arc Trail VFX
+  const swingArcMat = new THREE.MeshBasicMaterial({
+    color: 0xffd166, transparent: true, opacity: 0.0, side: THREE.DoubleSide,
     blending: THREE.AdditiveBlending, depthWrite: false
   });
-  const shieldDome = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.38, 32), shieldMat);
-  shieldDome.position.set(0, 1.2, 0.75);
-  root.add(shieldDome);
+  const swingArc = new THREE.Mesh(new THREE.RingGeometry(0.75, 1.48, 28, 1, -0.5, Math.PI * 0.95), swingArcMat);
+  swingArc.rotation.x = -Math.PI / 2;
+  swingArc.position.set(0, 1.18, 0.55);
+  root.add(swingArc);
+
+  // Reusable sculpted 3D Cyber-Baseball Bat builder
+  function createBaseballBatMesh(accentHex) {
+    const bat = new THREE.Group();
+    const gripMat = new THREE.MeshStandardMaterial({ color: 0x161922, roughness: 0.85, metalness: 0.1 });
+    const metalMat = new THREE.MeshStandardMaterial({ color: 0xd8e2f0, roughness: 0.22, metalness: 0.88 });
+    const glowMat = new THREE.MeshBasicMaterial({ color: accentHex });
+
+    // Knob at base of handle
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.038, 8, 8), gripMat);
+    bat.add(knob);
+    // Wrapped grip handle
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.022, 0.34, 10), gripMat);
+    handle.position.y = 0.17;
+    bat.add(handle);
+    // Tapered metallic aluminum barrel
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.028, 0.62, 12), metalMat);
+    barrel.position.y = 0.65;
+    barrel.castShadow = true;
+    bat.add(barrel);
+    // Rounded end cap
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.056, 10, 8), metalMat);
+    cap.position.y = 0.96;
+    bat.add(cap);
+    // Neon team energy ring around sweet spot of barrel
+    const stripe = new THREE.Mesh(new THREE.TorusGeometry(0.054, 0.014, 8, 16), glowMat);
+    stripe.rotation.x = Math.PI / 2;
+    stripe.position.y = 0.78;
+    bat.add(stripe);
+    return bat;
+  }
+
+  let batOnBack = null;
+  let batInHand = null;
 
   const modelHolder = new THREE.Group();
   root.add(modelHolder);
@@ -194,6 +229,25 @@ export function createCharacterRig(charId, teamColorHex) {
       spineBone.add(halo);
     }
 
+    // Attach Cyber-Baseball Bat diagonally on back (visible while playing) + in right hand (visible during swing!)
+    const batAccent = charId === 'titan' ? 0xffd166 : primary;
+    if (spineBone) {
+      batOnBack = createBaseballBatMesh(batAccent);
+      batOnBack.scale.setScalar(spec.isXbot ? 0.95 : 0.98);
+      // Diagonal strap across the character's back (clearly visible from behind-the-back camera!)
+      batOnBack.position.set(-0.18, -0.1, spec.isXbot ? -0.18 : 0.18);
+      batOnBack.rotation.set(0.12, 0, -0.58);
+      spineBone.add(batOnBack);
+    }
+    if (rightForeArmBone) {
+      batInHand = createBaseballBatMesh(batAccent);
+      batInHand.scale.setScalar(spec.isXbot ? 1.05 : 1.08);
+      batInHand.position.set(0, 0.28, 0.06);
+      batInHand.rotation.set(Math.PI / 2, 0, 0.2);
+      batInHand.visible = false;
+      rightForeArmBone.add(batInHand);
+    }
+
     modelHolder.add(clone);
 
     mixer = new THREE.AnimationMixer(clone);
@@ -213,11 +267,12 @@ export function createCharacterRig(charId, teamColorHex) {
     activeAction = next;
   }
 
-  let throwAnimT = 0, throwType = 'flat', catchAnimT = 0, celebrateT = 0;
+  let throwAnimT = 0, throwType = 'flat', catchAnimT = 0, celebrateT = 0, batSwingT = 0;
 
   function triggerThrow(isLob = false) { throwAnimT = 0.34; throwType = isLob ? 'lob' : 'flat'; }
   function triggerCatch() { catchAnimT = 0.22; }
   function triggerCelebrate() { celebrateT = 1.25; }
+  function triggerBatSwing() { batSwingT = 0.36; }
 
   function update(dt, state) {
     const speed = Math.hypot(state.vx, state.vz);
@@ -226,6 +281,7 @@ export function createCharacterRig(charId, teamColorHex) {
     if (throwAnimT > 0) throwAnimT = Math.max(0, throwAnimT - dt);
     if (catchAnimT > 0) catchAnimT = Math.max(0, catchAnimT - dt);
     if (celebrateT > 0) celebrateT = Math.max(0, celebrateT - dt);
+    if (batSwingT > 0) batSwingT = Math.max(0, batSwingT - dt);
 
     // Perfect-throw floor ring
     if (state.holding && state.perfectActive) {
@@ -236,13 +292,18 @@ export function createCharacterRig(charId, teamColorHex) {
       perfectRingMat.opacity = Math.max(0, perfectRingMat.opacity - dt * 6);
     }
 
-    // Shield dome glow
-    if (state.shielding) {
-      shieldMat.opacity = 0.85;
-      const sc = 1.0 + Math.sin(state.time * 36) * 0.08;
-      shieldDome.scale.set(sc, sc, 1);
+    // Swap baseball bat from back -> right hand during active net swing!
+    const swinging = batSwingT > 0 || state.shielding;
+    if (batOnBack && batInHand) {
+      batOnBack.visible = !swinging;
+      batInHand.visible = swinging;
+    }
+    if (swinging) {
+      const p = 1 - Math.max(0, batSwingT) / 0.36;
+      swingArcMat.opacity = Math.sin(p * Math.PI) * 0.85;
+      swingArc.rotation.z = -1.1 + p * 2.2;
     } else {
-      shieldMat.opacity = Math.max(0, shieldMat.opacity - dt * 8);
+      swingArcMat.opacity = Math.max(0, swingArcMat.opacity - dt * 10);
     }
 
     if (modelReady && mixer) {
@@ -254,7 +315,10 @@ export function createCharacterRig(charId, teamColorHex) {
       mixer.update(dt);
 
       if (spineBone) {
-        if (throwAnimT > 0) {
+        if (swinging) {
+          const p = 1 - Math.max(0, batSwingT) / 0.36;
+          spineBone.rotation.y += (-1.05 * (1 - p) + 1.15 * p);
+        } else if (throwAnimT > 0) {
           const p = 1 - throwAnimT / 0.34;
           spineBone.rotation.y += (-0.7 * (1 - p) + 0.85 * p);
         } else if (state.holding) {
@@ -262,8 +326,10 @@ export function createCharacterRig(charId, teamColorHex) {
         }
       }
       if (rightArmBone) {
-        if (state.shielding) {
-          rightArmBone.rotation.x -= 1.35;
+        if (swinging) {
+          const p = 1 - Math.max(0, batSwingT) / 0.36;
+          rightArmBone.rotation.x -= 1.15;
+          rightArmBone.rotation.z += (-1.35 * (1 - p) + 1.25 * p);
         } else if (throwAnimT > 0) {
           const p = 1 - throwAnimT / 0.34;
           rightArmBone.rotation.x += throwType === 'lob' ? -1.4 * p : -0.7;
@@ -283,5 +349,5 @@ export function createCharacterRig(charId, teamColorHex) {
     modelHolder.rotation.x += (targetPitch - modelHolder.rotation.x) * lerp;
   }
 
-  return { root, update, triggerThrow, triggerCatch, triggerCelebrate, spec };
+  return { root, update, triggerThrow, triggerCatch, triggerCelebrate, triggerBatSwing, spec };
 }

@@ -578,7 +578,7 @@
             <div class="sum-stat"><div class="sum-stat-v" id="stMaxRally">0</div><div class="sum-stat-l">Najdłuższa wymiana</div></div>
             <div class="sum-stat"><div class="sum-stat-v" id="stPerfects">0</div><div class="sum-stat-l">Perfect Throws</div></div>
             <div class="sum-stat"><div class="sum-stat-v" id="stSupers">0</div><div class="sum-stat-l">Super Throws</div></div>
-            <div class="sum-stat"><div class="sum-stat-v" id="stShields">0</div><div class="sum-stat-l">Bloki tarczą</div></div>
+            <div class="sum-stat"><div class="sum-stat-v" id="stShields">0</div><div class="sum-stat-l">Odbicia kijem</div></div>
           </div>
           <div style="display:flex; gap:10px; justify-content:center;">
             <button id="btnRematch" class="play-btn" style="padding:9px 24px;">REWANŻ</button>
@@ -627,8 +627,8 @@
             <span>ŚLIZG</span>
           </div>
           <div class="touch-btn btn-shield" id="btnTouchShield" data-act="shield">
-            <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            <span>BLOK</span>
+            <svg viewBox="0 0 24 24"><line x1="4" y1="20" x2="19" y2="5" stroke-width="3.2"/><line x1="3" y1="21" x2="7" y2="17" stroke-width="1.8"/><circle cx="19" cy="5" r="2.2"/></svg>
+            <span>KIJ</span>
           </div>
           <div class="touch-btn btn-throw" id="btnTouchThrow" data-act="throw">
             <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
@@ -645,7 +645,7 @@
       <span class="kbd">WASD</span> ruch • <span class="kbd">Spacja</span> rzut •
       <span class="kbd">Q</span>/<span class="kbd">E</span> podkręcenie •
       <span class="kbd">R</span>/<span class="kbd">K</span> lob •
-      <span class="kbd">Shift</span> ślizg • <span class="kbd">F</span>/<span class="kbd">C</span> <strong>BLOK (tarcza)</strong>
+      <span class="kbd">Shift</span> ślizg • <span class="kbd">F</span>/<span class="kbd">C</span> <strong>KIJ (przy siatce!)</strong>
     </div>
     <div>
       <strong>P2 (2P Lokalnie):</strong>
@@ -1299,12 +1299,14 @@
 
         const holding = sim.disc.held && sim.disc.holder === p.idx;
 
-        // Shield activation (Net block / parry!)
-        if (!holding && inp.shield && !p.prevShield && p.shieldCd <= 0) {
+        // Baseball Bat quick-draw & swing near the net! (|z| <= 4.8m)
+        const nearNet = Math.abs(p.z) <= 4.8;
+        if (!holding && nearNet && inp.shield && !p.prevShield && p.shieldCd <= 0) {
           p.shieldT = CFG.shieldDuration;
-          p.shieldCd = CFG.shieldCooldown;
-          audio.playShield();
-          spawnShockwave(p.x, 1.1, p.z, 0xc77dff, false, 2.4);
+          p.shieldCd = 1.25;
+          playerRigs[p.idx]?.triggerBatSwing();
+          audio.playBatSwing();
+          spawnShockwave(p.x, 1.15, p.z, 0xffd166, false, 2.1);
         }
 
         if (!holding && inp.slide && !p.prevSlide && !p.sliding && p.slideCd <= 0) {
@@ -1347,7 +1349,7 @@
         if (lobTrig) {
           const aimX = h.team === 0 ? inp.moveX : -inp.moveX;
           d.held = false; d.holder = -1; d.lastTeam = h.team;
-          d.isLob = true; d.lobT = 0; d.lobSx = h.x; d.lobSz = h.z;
+          d.isLob = true; d.lobT = 0; d.lobDuration = 0; d.lobSx = h.x; d.lobSz = h.z;
           d.lobTx = clamp(aimX * (CFG.halfW - 1.6), -(CFG.halfW - 1.4), CFG.halfW - 1.4);
           d.lobTz = zDir * clamp(6.2 + inp.moveZ * 4.2, 3.2, CFG.halfL - 1.8);
           d.vx = (d.lobTx - d.lobSx) / CFG.lobDuration;
@@ -1394,10 +1396,12 @@
         d.rot += (d.isSuper ? 26 : 18) * dt;
         if (d.isLob) {
           d.lobT += dt;
-          const t = clamp(d.lobT / CFG.lobDuration, 0, 1);
+          const dur = d.lobDuration || CFG.lobDuration;
+          const peak = d.lobDuration ? 2.6 : CFG.lobPeakH;
+          const t = clamp(d.lobT / dur, 0, 1);
           d.x = d.lobSx + (d.lobTx - d.lobSx) * t;
           d.z = d.lobSz + (d.lobTz - d.lobSz) * t;
-          d.h = CFG.discH * (1 - t) + 4 * CFG.lobPeakH * t * (1 - t);
+          d.h = CFG.discH * (1 - t) + 4 * peak * t * (1 - t);
           if (t >= 1) { awardPoint(d.z >= 0 ? 0 : 1, 'UPADEK DYSKU!'); return; }
         } else {
           if (Math.abs(d.spin) > 0.01) {
@@ -1434,23 +1438,30 @@
             if (p.team === d.lastTeam) continue;
             const r = (CFG.catchRadius + (p.sliding ? CFG.slideCatchBonus : 0) + (p.shieldT > 0 ? 0.55 : 0)) * mult.catchR;
             if (Math.hypot(d.x - p.x, d.z - p.z) <= r) {
-              // SHIELD PARRY! Instantly deflect disc back across the net!
+              // BASEBALL BAT BUNT / DROP-DEFLECT! Pops disc ~1.5-2.0m right over the net!
               if (p.shieldT > 0) {
-                d.isLob = false;
-                d.lastTeam = p.team;
                 const zDir = p.team === 0 ? 1 : -1;
-                d.vz = zDir * Math.max(22, Math.abs(d.vz) * 1.18);
-                d.vx = (p.x * -0.4) + (Math.random() - 0.5) * 6;
+                d.lastTeam = p.team;
+                d.isLob = true;
+                d.lobT = 0;
+                d.lobDuration = 0.64; // Short, fast, deadly drop just past the net!
+                d.lobSx = d.x;
+                d.lobSz = d.z;
+                d.lobTx = clamp(d.x + (Math.random() - 0.5) * 3.0, -(CFG.halfW - 1.4), CFG.halfW - 1.4);
+                d.lobTz = zDir * (1.45 + Math.random() * 0.75); // ~1.5m over the net!
+                d.vx = (d.lobTx - d.lobSx) / d.lobDuration;
+                d.vz = (d.lobTz - d.lobSz) / d.lobDuration;
                 d.isPerfect = true;
-                p.superCharge = Math.min(100, p.superCharge + 35);
+                d.isSuper = false;
+                p.superCharge = Math.min(100, p.superCharge + 32);
                 sim.rally++;
                 sim.stats.maxRally = Math.max(sim.stats.maxRally, sim.rally);
                 if (p.idx === 0) sim.stats.shields++;
-                audio.playShield();
-                spawnShockwave(p.x, 1.1, p.z, 0xc77dff, false, 4.0);
-                spawnSparks(p.x, 1.1, p.z, 0xffffff, 22);
+                audio.playBatCrack();
+                spawnShockwave(p.x, 1.15, p.z, 0xffd166, false, 3.8);
+                spawnSparks(p.x, 1.15, p.z, 0xffd166, 24);
                 addShake(0.32);
-                showBanner('BLOK TARCZĄ!!', '#c77dff', 800);
+                showBanner('BASEBALL DROP!!', '#ffd166', 850);
                 updateHud();
                 break;
               }
@@ -1606,9 +1617,14 @@
 
       // Sync live touch button ready / cooldown visual states
       const p0 = sim.players[0];
+      const p0NearNet = Math.abs(p0.z) <= 4.8 && !(sim.disc.held && sim.disc.holder === 0);
       document.getElementById('btnTouchThrow')?.classList.toggle('ready-glow', sim.disc.held && sim.disc.holder === 0);
       document.getElementById('btnTouchSlide')?.classList.toggle('cooldown', p0.slideCd > 0);
-      document.getElementById('btnTouchShield')?.classList.toggle('cooldown', p0.shieldCd > 0);
+      const batBtn = document.getElementById('btnTouchShield');
+      if (batBtn) {
+        batBtn.classList.toggle('cooldown', p0.shieldCd > 0 || !p0NearNet);
+        batBtn.classList.toggle('ready-glow', p0NearNet && p0.shieldCd <= 0);
+      }
 
       if (setup.inMenu) {
         camera.position.set(Math.sin(tSec * 0.24) * 11, 8.8, -17.5 + Math.cos(tSec * 0.24) * 2.5);
