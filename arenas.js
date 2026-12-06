@@ -80,8 +80,9 @@ export function createArenaManager(scene, cfg) {
       roughnessMap: pbr.roughnessMap,
       bumpMap: pbr.bumpMap,
       bumpScale: isNeon ? 0.025 : 0.055,
-      roughness: isNeon ? 0.52 : 0.72,
-      metalness: isNeon ? 0.16 : 0.06
+      roughness: isNeon ? 0.58 : 0.78,
+      metalness: isNeon ? 0.12 : 0.04,
+      envMapIntensity: 0.14
     });
     const courtMesh = new THREE.Mesh(courtGeo, [sideMat, sideMat, topMat, sideMat, sideMat, sideMat]);
     courtMesh.position.y = -0.325;
@@ -170,25 +171,25 @@ export function createArenaManager(scene, cfg) {
       }
     });
 
-    // Live 3D Jumbotron at far end of stadium (positioned clearly in gameplay camera view!)
+    // Live 3D Courtside LED Jumbotron right behind the far end-zone (clear of top HTML HUD!)
     const jumboGroup = new THREE.Group();
-    jumboGroup.position.set(0, isNeon ? 4.4 : 4.2, cfg.halfL + 5.4);
-    jumboGroup.rotation.x = 0.14;
-    const jumboFrame = new THREE.Mesh(new THREE.BoxGeometry(14.8, 3.6, 0.9), metalMat);
+    jumboGroup.position.set(0, 2.25, cfg.halfL + 4.6);
+    jumboGroup.rotation.x = 0.22;
+    const jumboFrame = new THREE.Mesh(new THREE.BoxGeometry(13.6, 3.1, 0.8), metalMat);
     jumboGroup.add(jumboFrame);
 
     const jumboScreen = new THREE.Mesh(
-      new THREE.PlaneGeometry(13.8, 3.0),
+      new THREE.PlaneGeometry(12.8, 2.55),
       new THREE.MeshBasicMaterial({ map: jumbotron.texture })
     );
-    jumboScreen.position.z = -0.48;
+    jumboScreen.position.z = -0.44;
     jumboScreen.rotation.y = Math.PI;
     jumboGroup.add(jumboScreen);
 
     // Support pillars for Jumbotron
-    [-5.8, 5.8].forEach(sx => {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.38, 5.2, 10), metalMat);
-      leg.position.set(sx, -2.8, 0);
+    [-5.4, 5.4].forEach(sx => {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.32, 3.2, 10), metalMat);
+      leg.position.set(sx, -1.7, 0);
       jumboGroup.add(leg);
     });
     root.add(jumboGroup);
