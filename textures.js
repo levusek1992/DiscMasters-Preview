@@ -2,271 +2,290 @@ import * as THREE from 'three';
 
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
+  c.width = w; c.height = h;
   return c;
 }
 
-function addSurfaceGrain(ctx, w, h, alpha = 0.045, count = 28000) {
+function addSurfaceGrain(ctx, w, h, alpha = 0.055, count = 30000) {
   for (let i = 0; i < count; i++) {
     const x = Math.random() * w;
     const y = Math.random() * h;
-    const v = Math.random() > 0.5 ? 255 : 0;
+    const v = Math.random() > 0.45 ? 255 : 20;
     ctx.fillStyle = `rgba(${v},${v},${v},${alpha * Math.random()})`;
     ctx.fillRect(x, y, 2, 2);
   }
 }
 
-function addScuffMarks(ctx, w, h, color, count = 52) {
+function addScuffMarks(ctx, w, h, color, count = 65) {
   ctx.save();
   ctx.strokeStyle = color;
   ctx.lineCap = 'round';
   for (let i = 0; i < count; i++) {
-    ctx.lineWidth = 1.4 + Math.random() * 2.2;
+    ctx.lineWidth = 1.4 + Math.random() * 2.4;
     ctx.beginPath();
-    const sx = w * (0.12 + Math.random() * 0.76);
-    const sy = h * (0.1 + Math.random() * 0.8);
+    const sx = w * (0.1 + Math.random() * 0.8);
+    const sy = h * (0.12 + Math.random() * 0.76);
     ctx.moveTo(sx, sy);
-    ctx.quadraticCurveTo(
-      sx + (Math.random() - 0.5) * 44,
-      sy + (Math.random() - 0.5) * 44,
-      sx + (Math.random() - 0.5) * 70,
-      sy + (Math.random() - 0.5) * 70
-    );
+    ctx.quadraticCurveTo(sx + (Math.random() - 0.5) * 40, sy + (Math.random() - 0.5) * 40, sx + (Math.random() - 0.5) * 65, sy + (Math.random() - 0.5) * 65);
     ctx.stroke();
   }
   ctx.restore();
 }
 
-function drawEndzoneChevrons(ctx, yStart, yEnd, width, color, pointDown) {
+function drawDiagonalStripes(ctx, x, y, w, h, color) {
   ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.clip();
   ctx.fillStyle = color;
-  const step = 64;
-  for (let x = 76; x < width - 110; x += step) {
+  for (let sx = x - h; sx < x + w + h; sx += 44) {
     ctx.beginPath();
-    if (pointDown) {
-      ctx.moveTo(x, yStart);
-      ctx.lineTo(x + 28, yStart);
-      ctx.lineTo(x + 44, yEnd);
-      ctx.lineTo(x + 16, yEnd);
-    } else {
-      ctx.moveTo(x + 16, yStart);
-      ctx.lineTo(x + 44, yStart);
-      ctx.lineTo(x + 28, yEnd);
-      ctx.lineTo(x, yEnd);
-    }
+    ctx.moveTo(sx, y + h);
+    ctx.lineTo(sx + 20, y + h);
+    ctx.lineTo(sx + 20 + h * 0.8, y);
+    ctx.lineTo(sx + h * 0.8, y);
     ctx.closePath();
     ctx.fill();
   }
   ctx.restore();
 }
 
-export function createCourtPBRTextures(arenaId) {
-  const W = 1024;
-  const H = 1536;
-  const isNeon = arenaId === 'neon';
-
-  // --- 1. ALBEDO MAP ---
-  const albedoCanvas = makeCanvas(W, H);
-  const ctx = albedoCanvas.getContext('2d');
-
-  if (isNeon) {
-    // Vibrant Disc Jam athletic court: rich deep sapphire outer + clean teal-slate inner play zone
-    const outerGrad = ctx.createLinearGradient(0, 0, 0, H);
-    outerGrad.addColorStop(0, '#13274a');
-    outerGrad.addColorStop(0.5, '#0c1a36');
-    outerGrad.addColorStop(1, '#13274a');
-    ctx.fillStyle = outerGrad;
-    ctx.fillRect(0, 0, W, H);
-
-    // Subtle sport-tile seams
-    ctx.strokeStyle = 'rgba(0, 229, 255, 0.08)';
-    ctx.lineWidth = 2;
-    for (let x = 0; x <= W; x += 64) {
-      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
-    }
-    for (let y = 0; y <= H; y += 64) {
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
-    }
-
-    // Playable inner court (brighter athletic slate-blue for maximum contrast & Disc Jam polish)
-    const innerGrad = ctx.createRadialGradient(W / 2, H / 2, 80, W / 2, H / 2, H * 0.56);
-    innerGrad.addColorStop(0, '#1a3860');
-    innerGrad.addColorStop(0.65, '#122645');
-    innerGrad.addColorStop(1, '#0e1e38');
-    ctx.fillStyle = innerGrad;
-    ctx.fillRect(62, 74, W - 124, H - 148);
-
-    // Glowing End-Zone Goal Strips with athletic chevrons
-    drawEndzoneChevrons(ctx, 18, 66, W, 'rgba(255, 42, 109, 0.42)', true);
-    drawEndzoneChevrons(ctx, H - 66, H - 18, W, 'rgba(0, 229, 255, 0.42)', false);
-
-    // Soft end-zone gradient spill
-    const gTop = ctx.createLinearGradient(0, 0, 0, 140);
-    gTop.addColorStop(0, 'rgba(255, 42, 109, 0.45)');
-    gTop.addColorStop(1, 'rgba(255, 42, 109, 0.0)');
-    ctx.fillStyle = gTop; ctx.fillRect(0, 0, W, 140);
-
-    const gBot = ctx.createLinearGradient(0, H - 140, 0, H);
-    gBot.addColorStop(0, 'rgba(0, 229, 255, 0.0)');
-    gBot.addColorStop(1, 'rgba(0, 229, 255, 0.45)');
-    ctx.fillStyle = gBot; ctx.fillRect(0, H - 140, W, 140);
-  } else {
-    // Sunset Rooftop: Crisp US-Open / street championship painted court
-    const outerGrad = ctx.createLinearGradient(0, 0, 0, H);
-    outerGrad.addColorStop(0, '#b54c33');
-    outerGrad.addColorStop(0.5, '#c45b3d');
-    outerGrad.addColorStop(1, '#b54c33');
-    ctx.fillStyle = outerGrad;
-    ctx.fillRect(0, 0, W, H);
-
-    ctx.strokeStyle = 'rgba(42, 18, 12, 0.2)';
-    ctx.lineWidth = 3;
-    for (let x = 0; x <= W; x += 128) {
-      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
-    }
-    for (let y = 0; y <= H; y += 128) {
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
-    }
-
-    const innerGrad = ctx.createRadialGradient(W / 2, H / 2, 60, W / 2, H / 2, H * 0.55);
-    innerGrad.addColorStop(0, '#2a62a3');
-    innerGrad.addColorStop(1, '#1c4272');
-    ctx.fillStyle = innerGrad;
-    ctx.fillRect(62, 74, W - 124, H - 148);
-
-    drawEndzoneChevrons(ctx, 18, 66, W, 'rgba(255, 209, 102, 0.35)', true);
-    drawEndzoneChevrons(ctx, H - 66, H - 18, W, 'rgba(255, 209, 102, 0.35)', false);
-  }
-
-  addSurfaceGrain(ctx, W, H, isNeon ? 0.045 : 0.075, 32000);
-  addScuffMarks(ctx, W, H, isNeon ? 'rgba(200,235,255,0.06)' : 'rgba(255,245,230,0.08)', 58);
-
-  // Crisp Court Lines
-  const lineCol = isNeon ? '#e2fbff' : '#fff8eb';
-  const accentCol = isNeon ? '#00e5ff' : '#ffd166';
-  ctx.strokeStyle = lineCol;
-  ctx.lineWidth = 11;
-  ctx.strokeRect(62, 74, W - 124, H - 148);
-
-  // Inner service lines + center T
-  ctx.lineWidth = 6;
-  ctx.strokeStyle = isNeon ? 'rgba(0, 229, 255, 0.78)' : 'rgba(255, 248, 235, 0.88)';
-  ctx.beginPath();
-  ctx.moveTo(62, H * 0.26); ctx.lineTo(W - 62, H * 0.26);
-  ctx.moveTo(62, H * 0.74); ctx.lineTo(W - 62, H * 0.74);
-  ctx.moveTo(W / 2, H * 0.26); ctx.lineTo(W / 2, H * 0.74);
-  ctx.stroke();
-
-  // Stylized Center Emblem
+function drawBullseye(ctx, cx, cy, teamColor) {
   ctx.save();
-  ctx.translate(W / 2, H / 2);
-  ctx.strokeStyle = accentCol;
-  ctx.lineWidth = 11;
-  ctx.beginPath(); ctx.arc(0, 0, 152, 0, Math.PI * 2); ctx.stroke();
+  // Outer white ring
+  ctx.fillStyle = '#f5f7fa';
+  ctx.beginPath(); ctx.arc(cx, cy, 86, 0, Math.PI * 2); ctx.fill();
+  // Team ring
+  ctx.fillStyle = teamColor;
+  ctx.beginPath(); ctx.arc(cx, cy, 74, 0, Math.PI * 2); ctx.fill();
+  // Inner dark ring
+  ctx.fillStyle = 'rgba(10,14,22,0.45)';
+  ctx.beginPath(); ctx.arc(cx, cy, 52, 0, Math.PI * 2); ctx.fill();
+  // Center white disc
+  ctx.fillStyle = '#f5f7fa';
+  ctx.beginPath(); ctx.arc(cx, cy, 30, 0, Math.PI * 2); ctx.fill();
+  // Cardinal ticks
+  ctx.fillStyle = '#f5f7fa';
+  ctx.fillRect(cx - 96, cy - 4, 16, 8);
+  ctx.fillRect(cx + 80, cy - 4, 16, 8);
+  ctx.restore();
+}
 
-  ctx.strokeStyle = isNeon ? 'rgba(255, 42, 109, 0.7)' : 'rgba(255, 255, 255, 0.55)';
-  ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.arc(0, 0, 126, 0, Math.PI * 2); ctx.stroke();
+function drawDiscJamCourt(ctx, W, H, baseImg = null) {
+  // 1. Vibrant Terracotta / Clay-Orange athletic base (from reference screenshots!)
+  if (baseImg) {
+    const pat = ctx.createPattern(baseImg, 'repeat');
+    ctx.fillStyle = pat;
+    ctx.fillRect(0, 0, W, H);
+    // Warm clay tint unify pass
+    ctx.fillStyle = 'rgba(206, 94, 46, 0.28)';
+    ctx.fillRect(0, 0, W, H);
+  } else {
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, '#c25128');
+    grad.addColorStop(0.5, '#d36234');
+    grad.addColorStop(1, '#c25128');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+    addSurfaceGrain(ctx, W, H, 0.08, 40000);
+  }
+  addScuffMarks(ctx, W, H, 'rgba(35, 16, 8, 0.14)', 75);
 
-  ctx.fillStyle = isNeon ? 'rgba(0, 229, 255, 0.14)' : 'rgba(255, 196, 60, 0.15)';
-  ctx.beginPath(); ctx.arc(0, 0, 123, 0, Math.PI * 2); ctx.fill();
+  const marginX = 56;
+  const endH = 124;
 
-  ctx.fillStyle = isNeon ? 'rgba(235, 252, 255, 0.75)' : 'rgba(255, 252, 244, 0.85)';
-  ctx.font = '900 36px "Segoe UI", sans-serif';
+  // 2. FAR END-ZONE (ROYAL BLUE - Team Bravo)
+  ctx.fillStyle = '#183f8c';
+  ctx.fillRect(marginX, 0, W - marginX * 2, endH);
+  drawDiagonalStripes(ctx, marginX, endH, W - marginX * 2, 24, 'rgba(255,255,255,0.88)');
+
+  // 3. NEAR END-ZONE (CRIMSON RED - Team Alpha)
+  ctx.fillStyle = '#a81c28';
+  ctx.fillRect(marginX, H - endH, W - marginX * 2, endH);
+  drawDiagonalStripes(ctx, marginX, H - endH - 24, W - marginX * 2, 24, 'rgba(255,255,255,0.88)');
+
+  // End-zone "DISC MASTERS" typography
+  ctx.save();
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  ctx.font = 'italic 900 54px "Segoe UI", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('DISC', 0, -22);
-  ctx.fillText('MASTERS', 0, 22);
+  ctx.fillText('DISC MASTERS', W / 2, endH * 0.52);
+  ctx.translate(W / 2, H - endH * 0.52);
+  ctx.rotate(Math.PI);
+  ctx.fillText('DISC MASTERS', 0, 0);
   ctx.restore();
 
-  // --- 2. ROUGHNESS & BUMP MAP (glossy court reflections like Disc Jam!) ---
-  const roughCanvas = makeCanvas(512, 768);
-  const rCtx = roughCanvas.getContext('2d');
-  rCtx.fillStyle = isNeon ? '#424242' : '#969696'; // Glossier synthetic surface for reflections
-  rCtx.fillRect(0, 0, 512, 768);
-  addSurfaceGrain(rCtx, 512, 768, 0.14, 18000);
-  rCtx.strokeStyle = '#222222';
-  rCtx.lineWidth = 7;
-  rCtx.strokeRect(31, 37, 512 - 62, 768 - 74);
+  // 4. Center Semi-Circles (Blue top half, Red bottom half — iconic Disc Jam!)
+  ctx.save();
+  // Blue far semi-circle
+  ctx.beginPath();
+  ctx.arc(W / 2, H / 2, 215, Math.PI, Math.PI * 2);
+  ctx.closePath();
+  ctx.fillStyle = '#183f8c';
+  ctx.fill();
+  ctx.lineWidth = 10;
+  ctx.strokeStyle = '#f5f7fa';
+  ctx.stroke();
+
+  // Red near semi-circle
+  ctx.beginPath();
+  ctx.arc(W / 2, H / 2, 215, 0, Math.PI);
+  ctx.closePath();
+  ctx.fillStyle = '#a81c28';
+  ctx.fill();
+  ctx.lineWidth = 10;
+  ctx.strokeStyle = '#f5f7fa';
+  ctx.stroke();
+  ctx.restore();
+
+  // 5. Crisp White Court Markings
+  ctx.strokeStyle = '#f4f6fa';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(marginX, endH, W - marginX * 2, H - endH * 2);
+
+  // Mid-court service lines & center dividers
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.moveTo(marginX, H * 0.29); ctx.lineTo(W - marginX, H * 0.29);
+  ctx.moveTo(marginX, H * 0.71); ctx.lineTo(W - marginX, H * 0.71);
+  ctx.moveTo(W / 2, endH); ctx.lineTo(W / 2, H - endH);
+  ctx.stroke();
+
+  // 6. Serve Bullseyes (Blue far, Red near — exact match to Image 1 & 5!)
+  drawBullseye(ctx, W / 2, H * 0.21, '#183f8c');
+  drawBullseye(ctx, W / 2, H * 0.79, '#a81c28');
+
+  // 7. Crisp White Sideline Decals (like ICON / High Horse in screenshots)
+  ctx.save();
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+  ctx.font = 'italic 900 32px "Segoe UI", sans-serif';
+  ctx.textAlign = 'center';
+  [[104, H * 0.36, -Math.PI / 2], [W - 104, H * 0.36, Math.PI / 2],
+   [104, H * 0.64, -Math.PI / 2], [W - 104, H * 0.64, Math.PI / 2]].forEach(([x, y, rot], idx) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.fillText(idx % 2 === 0 ? 'DISC PRO' : 'MASTERS', 0, 0);
+    ctx.restore();
+  });
+  ctx.restore();
+}
+
+export function createCourtPBRTextures(arenaId) {
+  const W = 1024, H = 1536;
+  const albedoCanvas = makeCanvas(W, H);
+  const ctx = albedoCanvas.getContext('2d');
 
   const albedoTex = new THREE.CanvasTexture(albedoCanvas);
   albedoTex.colorSpace = THREE.SRGBColorSpace;
   albedoTex.anisotropy = 8;
 
+  if (arenaId === 'discjam') {
+    // Draw immediately with procedural clay, then hot-upgrade when real PNG finishes loading
+    drawDiscJamCourt(ctx, W, H, null);
+    albedoTex.needsUpdate = true;
+
+    const img = new Image();
+    img.onload = () => {
+      drawDiscJamCourt(ctx, W, H, img);
+      albedoTex.needsUpdate = true;
+    };
+    img.src = './assets/terracotta_court.jpg';
+  } else {
+    // Secondary Arena: Neon Cyber-Arena
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, '#0e1f3d'); grad.addColorStop(0.5, '#152d52'); grad.addColorStop(1, '#0e1f3d');
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+    addSurfaceGrain(ctx, W, H, 0.05, 26000);
+    ctx.strokeStyle = '#00e5ff'; ctx.lineWidth = 10;
+    ctx.strokeRect(58, 90, W - 116, H - 180);
+    drawBullseye(ctx, W / 2, H * 0.21, '#ff2a6d');
+    drawBullseye(ctx, W / 2, H * 0.79, '#00b4d8');
+    albedoTex.needsUpdate = true;
+  }
+
+  // Roughness & Bump map (tactile rubber-clay feel)
+  const roughCanvas = makeCanvas(512, 768);
+  const rCtx = roughCanvas.getContext('2d');
+  rCtx.fillStyle = arenaId === 'discjam' ? '#a6a6a6' : '#585858';
+  rCtx.fillRect(0, 0, 512, 768);
+  addSurfaceGrain(rCtx, 512, 768, 0.2, 22000);
   const roughTex = new THREE.CanvasTexture(roughCanvas);
   roughTex.anisotropy = 4;
 
   return { map: albedoTex, roughnessMap: roughTex, bumpMap: roughTex };
 }
 
-export function createHexWallTexture(colorHex = '#00e5ff') {
-  const c = makeCanvas(512, 256);
+export function createNetMeshTexture() {
+  const c = makeCanvas(256, 128);
   const ctx = c.getContext('2d');
-  ctx.clearRect(0, 0, 512, 256);
-
-  const g = ctx.createLinearGradient(0, 0, 0, 256);
-  g.addColorStop(0, 'rgba(0, 229, 255, 0.34)');
-  g.addColorStop(0.5, 'rgba(0, 229, 255, 0.08)');
-  g.addColorStop(1, 'rgba(0, 229, 255, 0.36)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 512, 256);
-
-  ctx.strokeStyle = colorHex;
-  ctx.globalAlpha = 0.7;
-  ctx.lineWidth = 2.2;
-  const r = 20, dx = r * 1.5, dy = r * Math.sqrt(3);
-  for (let row = -1; row < 10; row++) {
-    for (let col = -1; col < 20; col++) {
-      const cx = col * dx;
-      const cy = row * dy + (col % 2 ? dy / 2 : 0);
+  ctx.clearRect(0, 0, 256, 128);
+  ctx.fillStyle = 'rgba(20, 35, 40, 0.25)';
+  ctx.fillRect(0, 0, 256, 128);
+  ctx.strokeStyle = 'rgba(180, 225, 235, 0.58)';
+  ctx.lineWidth = 2;
+  const r = 12, dx = r * 1.5, dy = r * Math.sqrt(3);
+  for (let row = -1; row < 9; row++) {
+    for (let col = -1; col < 16; col++) {
+      const cx = col * dx, cy = row * dy + (col % 2 ? dy / 2 : 0);
       ctx.beginPath();
       for (let i = 0; i < 6; i++) {
         const a = (Math.PI / 3) * i;
-        const px = cx + r * Math.cos(a), py = cy + r * Math.sin(a);
-        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        if (i === 0) ctx.moveTo(cx + r * Math.cos(a), cy + r * Math.sin(a));
+        else ctx.lineTo(cx + r * Math.cos(a), cy + r * Math.sin(a));
       }
       ctx.closePath(); ctx.stroke();
     }
   }
-
   const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(6, 1);
-  return tex;
-}
-
-export function createNetMeshTexture(colorHex = '#00e5ff') {
-  const c = makeCanvas(256, 128);
-  const ctx = c.getContext('2d');
-  ctx.clearRect(0, 0, 256, 128);
-
-  // Subtle vertical holographic glow
-  const g = ctx.createLinearGradient(0, 0, 0, 128);
-  g.addColorStop(0, 'rgba(0, 229, 255, 0.35)');
-  g.addColorStop(0.5, 'rgba(0, 229, 255, 0.08)');
-  g.addColorStop(1, 'rgba(0, 229, 255, 0.25)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 256, 128);
-
-  ctx.strokeStyle = colorHex;
-  ctx.lineWidth = 2.6;
-  for (let x = 0; x <= 256; x += 16) {
-    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 128); ctx.stroke();
-  }
-  for (let y = 0; y <= 128; y += 16) {
-    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke();
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(8, 1);
+  tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 1);
   return tex;
 }
 
 /**
- * Live-updating 3D Stadium Jumbotron CanvasTexture
+ * Center-Net Digital Rally Counter LED Display (like the big glowing "5" / "24" in Disc Jam!)
+ */
+export function createNetCounterDisplay() {
+  const c = makeCanvas(256, 192);
+  const ctx = c.getContext('2d');
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+
+  function render(pot) {
+    ctx.fillStyle = '#0d1512';
+    ctx.fillRect(0, 0, 256, 192);
+
+    // LED matrix grid dots
+    ctx.fillStyle = '#1b2b24';
+    for (let x = 10; x < 248; x += 18) {
+      for (let y = 10; y < 184; y += 18) {
+        ctx.fillRect(x, y, 12, 12);
+      }
+    }
+
+    // Glowing yellow-white rally number
+    ctx.fillStyle = '#fff5b8';
+    ctx.shadowColor = '#ffd166';
+    ctx.shadowBlur = 18;
+    ctx.font = '900 132px "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(pot), 128, 102);
+    ctx.shadowBlur = 0;
+
+    ctx.strokeStyle = '#5c7a66';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(4, 4, 248, 184);
+    tex.needsUpdate = true;
+  }
+  render(2);
+  return { texture: tex, render };
+}
+
+/**
+ * Iconic Trapezoidal Far Scoreboard (Red left wing / White diagonal chevron / Blue right wing)
  */
 export function createJumbotronDisplay() {
   const c = makeCanvas(1024, 256);
@@ -275,52 +294,56 @@ export function createJumbotronDisplay() {
   tex.colorSpace = THREE.SRGBColorSpace;
 
   function render(scoreA, scoreB, pot, p1Name, p2Name, flashText = '') {
-    // Deep LED screen background
-    const bg = ctx.createLinearGradient(0, 0, 1024, 0);
-    bg.addColorStop(0, '#041c2c');
-    bg.addColorStop(0.5, '#09142b');
-    bg.addColorStop(1, '#2c0618');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, 1024, 256);
+    ctx.clearRect(0, 0, 1024, 256);
 
-    // Subtle LED scanlines
-    ctx.fillStyle = 'rgba(255,255,255,0.035)';
-    for (let y = 0; y < 256; y += 6) ctx.fillRect(0, y, 1024, 2);
+    // Left Crimson Red Wing
+    const gL = ctx.createLinearGradient(0, 0, 512, 0);
+    gL.addColorStop(0, '#9e1324');
+    gL.addColorStop(1, '#d62839');
+    ctx.fillStyle = gL;
+    ctx.beginPath();
+    ctx.moveTo(0, 256); ctx.lineTo(70, 0); ctx.lineTo(540, 0); ctx.lineTo(484, 256);
+    ctx.closePath(); ctx.fill();
+
+    // Right Royal Blue Wing
+    const gR = ctx.createLinearGradient(512, 0, 1024, 0);
+    gR.addColorStop(0, '#2258c9');
+    gR.addColorStop(1, '#12327d');
+    ctx.fillStyle = gR;
+    ctx.beginPath();
+    ctx.moveTo(484, 256); ctx.lineTo(540, 0); ctx.lineTo(954, 0); ctx.lineTo(1024, 256);
+    ctx.closePath(); ctx.fill();
+
+    // Iconic white glowing chevron dividers in center (Image 1 & 5)
+    ctx.strokeStyle = 'rgba(255,255,255,0.88)';
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.moveTo(395, 245); ctx.lineTo(455, 12);
+    ctx.moveTo(569, 12);  ctx.lineTo(629, 245);
+    ctx.moveTo(426, 128); ctx.lineTo(598, 128);
+    ctx.stroke();
 
     if (flashText) {
+      ctx.fillStyle = 'rgba(8, 12, 22, 0.72)';
+      ctx.fillRect(140, 48, 744, 160);
       ctx.fillStyle = '#ffd166';
-      ctx.font = '900 92px "Segoe UI", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(flashText, 512, 132);
+      ctx.font = '900 84px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(flashText, 512, 130);
     } else {
-      // Left score (Alpha)
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#00e5ff';
-      ctx.font = '800 32px "Segoe UI", sans-serif';
-      ctx.fillText(p1Name, 210, 62);
-      ctx.font = '900 116px "Segoe UI", sans-serif';
-      ctx.fillText(String(scoreA).padStart(2, '0'), 210, 168);
-
-      // Center Rally Pot
-      ctx.fillStyle = '#ffd166';
-      ctx.font = '800 30px "Segoe UI", sans-serif';
-      ctx.fillText('DISCMASTERS', 512, 58);
-      ctx.font = '900 64px "Segoe UI", sans-serif';
-      ctx.fillText(`+${pot} PKT`, 512, 152);
-
-      // Right score (Bravo)
-      ctx.fillStyle = '#ff2a6d';
-      ctx.font = '800 32px "Segoe UI", sans-serif';
-      ctx.fillText(p2Name, 814, 62);
-      ctx.font = '900 116px "Segoe UI", sans-serif';
-      ctx.fillText(String(scoreB).padStart(2, '0'), 814, 168);
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '900 132px "Segoe UI", sans-serif';
+      ctx.fillText(String(scoreA), 235, 134);
+      ctx.fillText(String(scoreB), 789, 134);
     }
 
-    // Neon LED border
-    ctx.strokeStyle = '#00e5ff';
-    ctx.lineWidth = 8;
-    ctx.strokeRect(4, 4, 1016, 248);
+    // Thick metallic white trapezoidal outer bezel
+    ctx.strokeStyle = '#e8eef7';
+    ctx.lineWidth = 14;
+    ctx.beginPath();
+    ctx.moveTo(10, 248); ctx.lineTo(74, 8); ctx.lineTo(950, 8); ctx.lineTo(1014, 248);
+    ctx.closePath(); ctx.stroke();
 
     tex.needsUpdate = true;
   }

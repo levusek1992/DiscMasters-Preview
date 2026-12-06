@@ -1,336 +1,271 @@
 import * as THREE from 'three';
-import { createCourtPBRTextures, createHexWallTexture, createNetMeshTexture, createJumbotronDisplay } from './textures.js';
+import { createCourtPBRTextures, createNetMeshTexture, createNetCounterDisplay, createJumbotronDisplay } from './textures.js';
 
 /**
- * High-polish Disc Jam-inspired 3D Arenas:
- *  - 'neon': Neon Cyber-Stadium (glossy PBR court, volumetric floodlight beams,
- *            curved roof trusses, animated crowd stands, glowing 3D goal pylons, live Jumbotron)
- *  - 'rooftop': Sunset Rooftop (US-Open concrete court, atmospheric sunset dome,
- *               golden volumetric rays, glowing city skyline, live rooftop scoreboard)
+ * Disc Jam Authentic 3D Arenas:
+ *  - 'discjam': Clay/Terracotta Pro Arena (exact match to reference screenshots:
+ *               industrial olive-green armored net with live central LED rally counter,
+ *               ribbed steel side cages with glowing white floor LED blocks,
+ *               red vs blue end-zone lighting, trapezoidal red/blue far scoreboard)
+ *  - 'neon':    Futuristic Neon Cyber-Arena
  */
 export function createArenaManager(scene, cfg) {
   let activeGroup = null;
   let activeLights = [];
-  let crowdDots = [];
-  let goalPylons = [];
+  let goalLightStrips = [];
   let goalFlashT = 0;
   const texCache = {};
+  const netCounter = createNetCounterDisplay();
   const jumbotron = createJumbotronDisplay();
 
   function clearActive() {
     if (activeGroup) { scene.remove(activeGroup); activeGroup = null; }
     for (const l of activeLights) scene.remove(l);
     activeLights = [];
-    crowdDots = [];
-    goalPylons = [];
+    goalLightStrips = [];
   }
 
-  function addLight(light) {
-    scene.add(light);
-    activeLights.push(light);
-    return light;
-  }
+  function addLight(l) { scene.add(l); activeLights.push(l); return l; }
 
   function buildArena(arenaId) {
     clearActive();
-    const isNeon = arenaId === 'neon';
+    const isClassic = arenaId === 'discjam';
     const root = new THREE.Group();
     activeGroup = root;
 
-    if (isNeon) {
-      scene.background = new THREE.Color(0x040814);
-      scene.fog = new THREE.FogExp2(0x050b1c, 0.011);
-    } else {
-      scene.background = new THREE.Color(0x281538);
-      scene.fog = new THREE.FogExp2(0x4b2342, 0.0095);
-    }
+    scene.background = new THREE.Color(isClassic ? 0x0b0e17 : 0x040814);
+    scene.fog = new THREE.FogExp2(isClassic ? 0x0e121f : 0x050b1c, 0.011);
 
-    // Crisp 3-point stadium lighting
-    if (isNeon) {
-      addLight(new THREE.HemisphereLight(0x8cb8ff, 0x0b1630, 0.95));
-      const key = addLight(new THREE.DirectionalLight(0xf2f8ff, 1.55));
-      key.position.set(14, 28, -12);
-      key.castShadow = true;
-      key.shadow.mapSize.set(1024, 1024);
+    // Rich Stadium Lighting (warm overhead floodlights + red near / blue far bounce)
+    addLight(new THREE.HemisphereLight(isClassic ? 0xfff0dd : 0x8cb8ff, 0x1a1420, 0.95));
 
-      const rimA = addLight(new THREE.PointLight(0x00e5ff, 3.8, 36));
-      rimA.position.set(0, 6.5, -13.5);
-      const rimB = addLight(new THREE.PointLight(0xff2a6d, 3.8, 36));
-      rimB.position.set(0, 6.5, 13.5);
-    } else {
-      addLight(new THREE.HemisphereLight(0xffb580, 0x2a1c3b, 1.1));
-      const sunset = addLight(new THREE.DirectionalLight(0xffae5c, 2.2));
-      sunset.position.set(-18, 17, 28);
-      sunset.castShadow = true;
-      sunset.shadow.mapSize.set(1024, 1024);
+    const overhead = addLight(new THREE.DirectionalLight(0xfff7eb, 1.65));
+    overhead.position.set(10, 28, -8);
+    overhead.castShadow = true;
+    overhead.shadow.mapSize.set(1024, 1024);
+    overhead.shadow.camera.left = -16; overhead.shadow.camera.right = 16;
+    overhead.shadow.camera.top = 18; overhead.shadow.camera.bottom = -18;
 
-      const coolRim = addLight(new THREE.DirectionalLight(0x7ca2ff, 0.8));
-      coolRim.position.set(18, 12, -18);
-    }
+    const nearRedLight = addLight(new THREE.PointLight(isClassic ? 0xff2a3c : 0x00e5ff, 3.2, 26));
+    nearRedLight.position.set(0, 4.5, -cfg.halfL);
 
-    // Glossy PBR Court Floor
+    const farBlueLight = addLight(new THREE.PointLight(isClassic ? 0x2668ff : 0xff2a6d, 3.2, 26));
+    farBlueLight.position.set(0, 4.5, cfg.halfL);
+
+    // PBR Textured Court Floor
     if (!texCache[arenaId]) texCache[arenaId] = createCourtPBRTextures(arenaId);
     const pbr = texCache[arenaId];
-    const courtGeo = new THREE.BoxGeometry(cfg.halfW * 2, 0.65, cfg.halfL * 2);
-    const sideMat = new THREE.MeshStandardMaterial({
-      color: isNeon ? 0x10203d : 0x623930, roughness: 0.45, metalness: 0.35
-    });
+
+    const sideMat = new THREE.MeshStandardMaterial({ color: 0x222630, roughness: 0.6, metalness: 0.4 });
     const topMat = new THREE.MeshStandardMaterial({
       map: pbr.map,
       roughnessMap: pbr.roughnessMap,
       bumpMap: pbr.bumpMap,
-      bumpScale: isNeon ? 0.025 : 0.055,
-      roughness: isNeon ? 0.58 : 0.78,
-      metalness: isNeon ? 0.12 : 0.04,
+      bumpScale: 0.04,
+      roughness: isClassic ? 0.66 : 0.52,
+      metalness: isClassic ? 0.06 : 0.14,
       envMapIntensity: 0.14
     });
-    const courtMesh = new THREE.Mesh(courtGeo, [sideMat, sideMat, topMat, sideMat, sideMat, sideMat]);
-    courtMesh.position.y = -0.325;
+    const courtMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(cfg.halfW * 2, 0.6, cfg.halfL * 2),
+      [sideMat, sideMat, topMat, sideMat, sideMat, sideMat]
+    );
+    courtMesh.position.y = -0.3;
     courtMesh.receiveShadow = true;
     root.add(courtMesh);
 
-    // Outer metallic/concrete stadium deck
-    const apron = new THREE.Mesh(
-      new THREE.PlaneGeometry(110, 110),
+    // Outer Terracotta / Dark Stadium Deck
+    const deck = new THREE.Mesh(
+      new THREE.PlaneGeometry(100, 100),
       new THREE.MeshStandardMaterial({
-        color: isNeon ? 0x060c1b : 0x382834,
-        roughness: 0.72, metalness: 0.25
+        color: isClassic ? 0x6b281c : 0x081020,
+        roughness: 0.82, metalness: 0.1, envMapIntensity: 0.1
       })
     );
-    apron.rotation.x = -Math.PI / 2;
-    apron.position.y = -0.62;
-    apron.receiveShadow = true;
-    root.add(apron);
+    deck.rotation.x = -Math.PI / 2;
+    deck.position.y = -0.58;
+    deck.receiveShadow = true;
+    root.add(deck);
 
-    // Holographic Center Net + Brushed Metal Posts
-    const netTex = createNetMeshTexture(isNeon ? '#00e5ff' : '#ffe8b6');
-    const netMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(cfg.halfW * 2, 1.18),
-      new THREE.MeshBasicMaterial({
-        map: netTex, transparent: true, opacity: isNeon ? 0.82 : 0.88, side: THREE.DoubleSide
-      })
-    );
-    netMesh.position.set(0, 0.59, 0);
-    root.add(netMesh);
+    // =========================================================================
+    // ICONIC INDUSTRIAL SCI-FI CENTER NET BARRIER (Image 1, 2, 3, 5!)
+    // =========================================================================
+    const oliveMat = new THREE.MeshStandardMaterial({ color: 0x3b6346, roughness: 0.42, metalness: 0.55 });
+    const steelMat = new THREE.MeshStandardMaterial({ color: 0x5c6a75, roughness: 0.35, metalness: 0.78 });
+    const darkMetal = new THREE.MeshStandardMaterial({ color: 0x1c222b, roughness: 0.45, metalness: 0.7 });
+    const mintGlow = new THREE.MeshBasicMaterial({ color: 0x8affd1 });
 
-    const netTop = new THREE.Mesh(
-      new THREE.BoxGeometry(cfg.halfW * 2 + 0.55, 0.14, 0.18),
-      new THREE.MeshBasicMaterial({ color: isNeon ? 0x9cf8ff : 0xffd166 })
-    );
-    netTop.position.set(0, 1.2, 0);
-    root.add(netTop);
+    const netGroup = new THREE.Group();
+    // Central Armored Score Module (holds the glowing digital rally number!)
+    const centerBox = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.38, 0.52), oliveMat);
+    centerBox.position.set(0, 0.69, 0);
+    centerBox.castShadow = true;
+    netGroup.add(centerBox);
 
-    // Glowing 3D Goal Gate Pylons at all 4 court corners (Disc Jam iconic detail!)
-    const metalMat = new THREE.MeshStandardMaterial({ color: 0x223252, metalness: 0.85, roughness: 0.22 });
-    [[-1, -1, 0x00e5ff], [1, -1, 0x00e5ff], [-1, 1, 0xff2a6d], [1, 1, 0xff2a6d]].forEach(([sx, sz, col]) => {
-      const px = sx * (cfg.halfW + 0.22);
-      const pz = sz * cfg.halfL;
-      const pylon = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 3.0, 12), metalMat);
-      pylon.position.set(px, 1.5, pz);
-      root.add(pylon);
+    // Glowing LED Rally Counter on BOTH front & back of the net!
+    const counterGeo = new THREE.PlaneGeometry(1.75, 1.15);
+    const counterMat = new THREE.MeshBasicMaterial({ map: netCounter.texture });
+    const counterFront = new THREE.Mesh(counterGeo, counterMat);
+    counterFront.position.set(0, 0.69, -0.28);
+    counterFront.rotation.y = Math.PI;
+    netGroup.add(counterFront);
 
-      const beaconMat = new THREE.MeshBasicMaterial({ color: col });
-      const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 2.3, 12), beaconMat);
-      beacon.position.set(px - sx * 0.14, 1.55, pz);
-      root.add(beacon);
-      goalPylons.push({ mat: beaconMat, baseCol: col });
-    });
+    const counterBack = new THREE.Mesh(counterGeo, counterMat);
+    counterBack.position.set(0, 0.69, 0.28);
+    netGroup.add(counterBack);
 
-    // Side Hex-Energy Glass Walls + Heavy Chrome Rails
-    const hexTex = createHexWallTexture(isNeon ? '#00e5ff' : '#ffb703');
-    [-1, 1].forEach(side => {
-      const wx = side * (cfg.halfW + 0.2);
-
-      const base = new THREE.Mesh(
-        new THREE.BoxGeometry(0.46, 0.56, cfg.halfL * 2 + 0.5),
-        metalMat
-      );
-      base.position.set(wx, 0.28, 0);
-      root.add(base);
-
-      const glass = new THREE.Mesh(
-        new THREE.BoxGeometry(0.1, 1.35, cfg.halfL * 2),
-        new THREE.MeshBasicMaterial({
-          map: hexTex, transparent: true, opacity: isNeon ? 0.78 : 0.48, side: THREE.DoubleSide
-        })
-      );
-      glass.position.set(wx, 1.22, 0);
-      root.add(glass);
-
-      const rail = new THREE.Mesh(
-        new THREE.BoxGeometry(0.28, 0.11, cfg.halfL * 2 + 0.5),
-        new THREE.MeshBasicMaterial({ color: isNeon ? 0x3df0ff : 0xffaa33 })
-      );
-      rail.position.set(wx, 1.92, 0);
-      root.add(rail);
-
-      for (let z = -cfg.halfL; z <= cfg.halfL; z += cfg.halfL / 2) {
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.4, 2.08, 0.4), metalMat);
-        post.position.set(wx, 1.04, z);
-        root.add(post);
+    // Mint-green glowing energy coils flanking the central rally counter (Image 3!)
+    [-1.7, 1.7].forEach(cx => {
+      for (let row = 0; row < 3; row++) {
+        const coil = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.1, 0.56), mintGlow);
+        coil.position.set(cx, 0.36 + row * 0.32, 0);
+        netGroup.add(coil);
       }
     });
 
-    // Live 3D Courtside LED Jumbotron right behind the far end-zone (clear of top HTML HUD!)
-    const jumboGroup = new THREE.Group();
-    jumboGroup.position.set(0, 2.25, cfg.halfL + 4.6);
-    jumboGroup.rotation.x = 0.22;
-    const jumboFrame = new THREE.Mesh(new THREE.BoxGeometry(13.6, 3.1, 0.8), metalMat);
-    jumboGroup.add(jumboFrame);
+    // Left & Right Armored Truss Wings + Hex Wire-Mesh Panels
+    const netTex = createNetMeshTexture();
+    const wingW = cfg.halfW - 2.6;
+    [-1, 1].forEach(side => {
+      const wx = side * (2.6 + wingW / 2);
+      // Top & bottom olive-steel beams
+      const topBar = new THREE.Mesh(new THREE.BoxGeometry(wingW, 0.24, 0.36), oliveMat);
+      topBar.position.set(wx, 1.18, 0);
+      netGroup.add(topBar);
 
+      const botBar = new THREE.Mesh(new THREE.BoxGeometry(wingW, 0.18, 0.36), steelMat);
+      botBar.position.set(wx, 0.09, 0);
+      netGroup.add(botBar);
+
+      // Black rubber bumper pads on top rail
+      const bumper = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.28, 0.42), darkMetal);
+      bumper.position.set(wx, 1.2, 0);
+      netGroup.add(bumper);
+
+      // Wire-mesh hex glass panel
+      const meshPanel = new THREE.Mesh(
+        new THREE.PlaneGeometry(wingW, 0.96),
+        new THREE.MeshBasicMaterial({ map: netTex, transparent: true, opacity: 0.72, side: THREE.DoubleSide })
+      );
+      meshPanel.position.set(wx, 0.62, 0);
+      netGroup.add(meshPanel);
+
+      // Diagonal steel truss struts (Image 1 & 2!)
+      for (let i = 0; i < 3; i++) {
+        const strut = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.25, 0.26), steelMat);
+        strut.position.set(side * (3.4 + i * 1.9), 0.62, 0);
+        strut.rotation.z = (i % 2 === 0 ? 0.42 : -0.42) * side;
+        netGroup.add(strut);
+      }
+
+      // Heavy corner anchor block where net meets side cage
+      const anchor = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.65, 1.1), oliveMat);
+      anchor.position.set(side * (cfg.halfW + 0.35), 0.82, 0);
+      netGroup.add(anchor);
+    });
+    root.add(netGroup);
+
+    // =========================================================================
+    // RIBBED STEEL SIDE CAGES + GLOWING FLOOR LED CURB BLOCKS (Image 1, 2, 5!)
+    // =========================================================================
+    const ledWhite = new THREE.MeshBasicMaterial({ color: 0xf4fbff });
+    [-1, 1].forEach(side => {
+      const wx = side * (cfg.halfW + 0.26);
+
+      // Slanted lower curb bumper
+      const curb = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.42, cfg.halfL * 2 + 0.6), darkMetal);
+      curb.position.set(wx, 0.21, 0);
+      root.add(curb);
+
+      // Upper heavy top cage rail
+      const topRail = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, cfg.halfL * 2 + 0.6), steelMat);
+      topRail.position.set(wx, 2.35, 0);
+      root.add(topRail);
+
+      // Vertical ribbed steel fence stanchions + bright glowing curb LED blocks
+      for (let z = -cfg.halfL; z <= cfg.halfL; z += 1.62) {
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.35, 0.16), darkMetal);
+        rib.position.set(wx, 1.18, z);
+        root.add(rib);
+
+        // Glowing floor-level LED block facing inward onto court!
+        const ledBlock = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.24, 0.72), ledWhite);
+        ledBlock.position.set(wx - side * 0.28, 0.24, z);
+        root.add(ledBlock);
+      }
+
+      // Team-colored neon accent strip along top of each half's cage (Red near, Blue far)
+      const nearStripMat = new THREE.MeshBasicMaterial({ color: isClassic ? 0xff2a3c : 0x00e5ff });
+      const nearStrip = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, cfg.halfL - 0.5), nearStripMat);
+      nearStrip.position.set(wx - side * 0.16, 2.15, -cfg.halfL / 2);
+      root.add(nearStrip);
+      goalLightStrips.push({ mat: nearStripMat, baseCol: isClassic ? 0xff2a3c : 0x00e5ff });
+
+      const farStripMat = new THREE.MeshBasicMaterial({ color: isClassic ? 0x2668ff : 0xff2a6d });
+      const farStrip = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, cfg.halfL - 0.5), farStripMat);
+      farStrip.position.set(wx - side * 0.16, 2.15, cfg.halfL / 2);
+      root.add(farStrip);
+      goalLightStrips.push({ mat: farStripMat, baseCol: isClassic ? 0x2668ff : 0xff2a6d });
+    });
+
+    // =========================================================================
+    // ICONIC TRAPEZOIDAL SCOREBOARD + STADIUM BACKDROP WALL (Image 1 & 5!)
+    // =========================================================================
+    const jumboGroup = new THREE.Group();
+    jumboGroup.position.set(0, 2.45, cfg.halfL + 4.4);
+    jumboGroup.rotation.x = 0.18;
     const jumboScreen = new THREE.Mesh(
-      new THREE.PlaneGeometry(12.8, 2.55),
-      new THREE.MeshBasicMaterial({ map: jumbotron.texture })
+      new THREE.PlaneGeometry(13.2, 3.25),
+      new THREE.MeshBasicMaterial({ map: jumbotron.texture, transparent: true })
     );
-    jumboScreen.position.z = -0.44;
     jumboScreen.rotation.y = Math.PI;
     jumboGroup.add(jumboScreen);
-
-    // Support pillars for Jumbotron
-    [-5.4, 5.4].forEach(sx => {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.32, 3.2, 10), metalMat);
-      leg.position.set(sx, -1.7, 0);
-      jumboGroup.add(leg);
-    });
     root.add(jumboGroup);
 
-    if (isNeon) buildNeonStadiumDecor(root, cfg, metalMat);
-    else buildSunsetRooftopDecor(root, cfg);
+    // Back stadium glass gallery & dark architectural wall
+    const backWall = new THREE.Mesh(
+      new THREE.BoxGeometry(cfg.halfW * 2 + 18, 6.5, 1.0),
+      new THREE.MeshStandardMaterial({ color: 0x121824, roughness: 0.7, metalness: 0.4 })
+    );
+    backWall.position.set(0, 3.0, cfg.halfL + 6.5);
+    root.add(backWall);
+
+    // Illuminated cyan/white stadium upper gallery windows (Image 1 & 5 background!)
+    const galleryMat = new THREE.MeshBasicMaterial({ color: 0x385e70 });
+    for (let gx = -14; gx <= 14; gx += 3.5) {
+      const win = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 1.6), galleryMat);
+      win.position.set(gx, 4.1, cfg.halfL + 5.95);
+      win.rotation.y = Math.PI;
+      root.add(win);
+    }
+
+    // 4 Heavy Corner Stadium Floodlight Pylons
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+      const pylon = new THREE.Mesh(new THREE.BoxGeometry(1.1, 10.5, 1.1), darkMetal);
+      pylon.position.set(sx * (cfg.halfW + 1.8), 5.2, sz * (cfg.halfL + 1.2));
+      root.add(pylon);
+      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.1, 0.9), ledWhite);
+      lamp.position.set(sx * (cfg.halfW + 1.8), 10.5, sz * (cfg.halfL + 1.2));
+      root.add(lamp);
+    });
 
     scene.add(root);
   }
 
-  function buildNeonStadiumDecor(root, cfg, metalMat) {
-    // 4 Corner Floodlight Towers (crisp lamps without obscuring mid-court glare)
-    const lampMat = new THREE.MeshBasicMaterial({ color: 0xbef5ff });
-
-    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
-      const tx = sx * (cfg.halfW + 4.8);
-      const tz = sz * (cfg.halfL + 3.4);
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.5, 14.5, 10), metalMat);
-      pole.position.set(tx, 7.25, tz);
-      root.add(pole);
-
-      const head = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.9, 0.65), lampMat);
-      head.position.set(tx, 14.2, tz);
-      head.lookAt(0, 0, 0);
-      root.add(head);
-    });
-
-    // Overhead Curved Stadium Arch Ribs
-    for (let z = -10; z <= 10; z += 10) {
-      const arch = new THREE.Mesh(
-        new THREE.TorusGeometry(cfg.halfW + 8.5, 0.35, 8, 32, Math.PI),
-        metalMat
-      );
-      arch.position.set(0, 1.0, z);
-      root.add(arch);
-    }
-
-    // Tiered Stadium Stands + Animated Glowing Crowd Lights!
-    const standMat = new THREE.MeshStandardMaterial({ color: 0x0b152a, roughness: 0.6, metalness: 0.3 });
-    const stripA = new THREE.MeshBasicMaterial({ color: 0x00e5ff });
-    const stripB = new THREE.MeshBasicMaterial({ color: 0xff2a6d });
-    const crowdGeo = new THREE.BoxGeometry(0.45, 0.65, 0.45);
-
-    [-1, 1].forEach(side => {
-      for (let tier = 0; tier < 3; tier++) {
-        const bx = side * (cfg.halfW + 5.0 + tier * 2.5);
-        const by = 0.6 + tier * 1.3;
-        const step = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.2, cfg.halfL * 2 + 6), standMat);
-        step.position.set(bx, by, 0);
-        root.add(step);
-
-        const led = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, cfg.halfL * 2 + 5.6), tier % 2 === 0 ? stripA : stripB);
-        led.position.set(bx - side * 1.26, by + 0.52, 0);
-        root.add(led);
-
-        // Stylized cheering crowd silhouettes along bleachers
-        for (let z = -cfg.halfL; z <= cfg.halfL; z += 2.2) {
-          if (Math.random() < 0.28) continue;
-          const col = Math.random() > 0.5 ? 0x00e5ff : (Math.random() > 0.5 ? 0xff2a6d : 0xffd166);
-          const fan = new THREE.Mesh(crowdGeo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.65 }));
-          const baseY = by + 0.92;
-          fan.position.set(bx + (Math.random() - 0.5) * 0.7, baseY, z + (Math.random() - 0.5) * 0.8);
-          root.add(fan);
-          crowdDots.push({ mesh: fan, baseY, phase: Math.random() * Math.PI * 2 });
-        }
-      }
-    });
-  }
-
-  function buildSunsetRooftopDecor(root, cfg) {
-    // Vibrant Setting Sun + Halo
-    const sunDisc = new THREE.Mesh(
-      new THREE.CircleGeometry(10, 36),
-      new THREE.MeshBasicMaterial({ color: 0xffb347 })
-    );
-    sunDisc.position.set(-12, 13, 56);
-    sunDisc.rotation.y = Math.PI;
-    root.add(sunDisc);
-
-    const sunHalo = new THREE.Mesh(
-      new THREE.CircleGeometry(16, 36),
-      new THREE.MeshBasicMaterial({ color: 0xff5e62, transparent: true, opacity: 0.25 })
-    );
-    sunHalo.position.set(-12, 13, 57);
-    sunHalo.rotation.y = Math.PI;
-    root.add(sunHalo);
-
-    // City Skyscraper Skyline with warm glowing windows
-    const bldgMat = new THREE.MeshStandardMaterial({ color: 0x1a132c, roughness: 0.75, metalness: 0.25 });
-    const winMat = new THREE.MeshBasicMaterial({ color: 0xffd47a });
-    const pinkSign = new THREE.MeshBasicMaterial({ color: 0xff2a6d });
-    const buildings = [
-      [-32, 34, 7, 24], [-22, 38, 6.5, 32], [-12, 42, 8, 28],
-      [-1, 46, 7.5, 38], [9, 41, 8, 30], [19, 37, 6.5, 34], [29, 33, 8, 25],
-      [-27, 12, 6, 19], [27, 10, 6, 21], [-26, -8, 6, 15], [26, -8, 6, 17]
-    ];
-    for (const [bx, bz, bw, bh] of buildings) {
-      const b = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bw), bldgMat);
-      b.position.set(bx, bh / 2 - 4, bz);
-      root.add(b);
-
-      for (let wy = 4; wy < bh - 4; wy += 4.5) {
-        const strip = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.68, 0.32, bw + 0.14), winMat);
-        strip.position.set(bx, wy, bz);
-        root.add(strip);
-      }
-      if (bh > 29) {
-        const neonRoof = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.9, 0.35, bw * 0.9), pinkSign);
-        neonRoof.position.set(bx, bh - 3.8, bz);
-        root.add(neonRoof);
-      }
-    }
-
-    const parapetMat = new THREE.MeshStandardMaterial({ color: 0x4f3c4a, roughness: 0.85 });
-    const backParapet = new THREE.Mesh(new THREE.BoxGeometry(cfg.halfW * 2 + 12, 1.5, 0.8), parapetMat);
-    backParapet.position.set(0, 0.2, cfg.halfL + 4.5);
-    root.add(backParapet);
-  }
-
   function updateJumbotron(scoreA, scoreB, pot, p1Name, p2Name, flashText = '') {
     jumbotron.render(scoreA, scoreB, pot, p1Name, p2Name, flashText);
+    netCounter.render(pot);
   }
 
-  function triggerGoalFlash() {
-    goalFlashT = 0.85;
-  }
+  function triggerGoalFlash() { goalFlashT = 0.85; }
 
   function update(dt, timeSec) {
-    // Subtle crowd bounce
-    const excited = goalFlashT > 0 ? 3.2 : 1.0;
-    for (const c of crowdDots) {
-      c.mesh.position.y = c.baseY + Math.abs(Math.sin(timeSec * 3.8 * excited + c.phase)) * (0.14 * excited);
-    }
     if (goalFlashT > 0) {
       goalFlashT = Math.max(0, goalFlashT - dt);
       const blink = Math.sin(timeSec * 32) > 0;
-      for (const p of goalPylons) {
-        p.mat.color.setHex(blink ? 0xffffff : p.baseCol);
-      }
+      for (const s of goalLightStrips) s.mat.color.setHex(blink ? 0xffffff : s.baseCol);
       if (goalFlashT <= 0) {
-        for (const p of goalPylons) p.mat.color.setHex(p.baseCol);
+        for (const s of goalLightStrips) s.mat.color.setHex(s.baseCol);
       }
     }
   }
