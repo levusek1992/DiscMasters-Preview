@@ -4,6 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>DiscMasters — 3D Mobile Emulator</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
   <style>
     :root {
       --bg: #070b14;
@@ -22,27 +30,16 @@
       color: var(--text);
       font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
       overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
     }
 
-    /* Emulator Top Bar */
     .emu-toolbar {
       width: min(1140px, 96vw);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 8px 14px;
-      margin-bottom: 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 8px 14px; margin-bottom: 10px;
       background: rgba(14, 22, 40, 0.85);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      backdrop-filter: blur(8px);
-      font-size: 13px;
-      z-index: 20;
+      border: 1px solid var(--border); border-radius: 12px;
+      backdrop-filter: blur(8px); font-size: 13px; z-index: 20;
     }
     .emu-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: 0.6px; }
     .emu-badge {
@@ -58,26 +55,16 @@
     .emu-btn:hover { background: #1e3157; border-color: var(--cyan); }
     .emu-btn.active { background: rgba(0, 229, 255, 0.18); border-color: var(--cyan); color: var(--cyan); }
 
-    /* Phone Bezel */
     .phone-frame {
       position: relative;
-      width: min(1100px, 95vw);
-      aspect-ratio: 19.5 / 9;
-      max-height: calc(100vh - 115px);
-      background: #060911;
-      border-radius: 36px;
-      padding: 12px 26px;
+      width: min(1100px, 95vw); aspect-ratio: 19.5 / 9; max-height: calc(100vh - 115px);
+      background: #060911; border-radius: 36px; padding: 12px 26px;
       border: 3px solid #253657;
       box-shadow: 0 28px 80px rgba(0, 0, 0, 0.75), inset 0 0 0 2px rgba(255,255,255,0.05);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: all 0.25s ease;
+      display: flex; align-items: center; justify-content: center; transition: all 0.25s ease;
     }
     .phone-frame::before {
-      content: '';
-      position: absolute;
-      left: 9px; top: 50%; transform: translateY(-50%);
+      content: ''; position: absolute; left: 9px; top: 50%; transform: translateY(-50%);
       width: 6px; height: 54px; border-radius: 4px; background: #1c2a44;
     }
     .phone-frame.fullscreen {
@@ -87,12 +74,8 @@
     .phone-frame.fullscreen::before { display: none; }
 
     .screen {
-      position: relative;
-      width: 100%; height: 100%;
-      border-radius: 24px;
-      overflow: hidden;
-      background: #050a14;
-      touch-action: none;
+      position: relative; width: 100%; height: 100%;
+      border-radius: 24px; overflow: hidden; background: #050a14; touch-action: none;
     }
     .phone-frame.fullscreen .screen { border-radius: 0; }
     canvas { display: block; width: 100%; height: 100%; }
@@ -101,21 +84,18 @@
     .menu-overlay {
       position: absolute; inset: 0;
       display: flex; align-items: center; justify-content: center;
-      background: radial-gradient(circle at 50% 45%, rgba(7, 14, 30, 0.45) 0%, rgba(4, 8, 18, 0.86) 100%);
-      backdrop-filter: blur(4px);
-      z-index: 30;
-      padding: 16px;
-      transition: opacity 0.22s ease;
+      background: radial-gradient(circle at 50% 45%, rgba(7, 14, 30, 0.35) 0%, rgba(4, 8, 18, 0.82) 100%);
+      backdrop-filter: blur(3px);
+      z-index: 30; padding: 16px; transition: opacity 0.22s ease;
     }
     .menu-overlay.hidden { opacity: 0; pointer-events: none; }
 
     .menu-card {
       width: min(680px, 94%);
-      background: rgba(10, 18, 36, 0.88);
-      border: 1px solid rgba(0, 229, 255, 0.35);
-      border-radius: 20px;
-      padding: 18px 24px;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+      background: rgba(10, 18, 36, 0.86);
+      border: 1px solid rgba(0, 229, 255, 0.42);
+      border-radius: 20px; padding: 18px 24px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
       display: flex; flex-direction: column; gap: 14px;
     }
     .menu-header { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 10px; }
@@ -128,34 +108,24 @@
 
     .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .menu-section {
-      background: rgba(255,255,255,0.03);
-      border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 12px;
-      padding: 10px 12px;
+      background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px; padding: 10px 12px;
     }
     .menu-section-title { font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
     .choice-row { display: flex; gap: 8px; }
     .choice-btn {
-      flex: 1;
-      background: rgba(20, 32, 58, 0.8);
-      border: 1.5px solid rgba(255,255,255,0.14);
-      border-radius: 10px;
-      padding: 8px 10px;
-      color: var(--text);
-      cursor: pointer;
-      text-align: left;
+      flex: 1; background: rgba(20, 32, 58, 0.82); border: 1.5px solid rgba(255,255,255,0.14);
+      border-radius: 10px; padding: 8px 10px; color: var(--text); cursor: pointer; text-align: left;
       transition: all 0.15s ease;
     }
-    .choice-btn:hover { border-color: rgba(0,229,255,0.6); }
+    .choice-btn:hover { border-color: rgba(0,229,255,0.65); }
     .choice-btn.selected {
-      background: rgba(0, 229, 255, 0.16);
-      border-color: var(--cyan);
-      box-shadow: 0 0 14px rgba(0, 229, 255, 0.25);
+      background: rgba(0, 229, 255, 0.18); border-color: var(--cyan);
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.28);
     }
     .choice-btn.selected.pink {
-      background: rgba(255, 42, 109, 0.18);
-      border-color: var(--pink);
-      box-shadow: 0 0 14px rgba(255, 42, 109, 0.25);
+      background: rgba(255, 42, 109, 0.2); border-color: var(--pink);
+      box-shadow: 0 0 14px rgba(255, 42, 109, 0.28);
     }
     .choice-name { font-size: 13px; font-weight: 800; display: block; }
     .choice-desc { font-size: 10px; color: var(--muted); display: block; margin-top: 2px; }
@@ -163,38 +133,27 @@
     .menu-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
     .play-btn {
       background: linear-gradient(135deg, #00e5ff, #008cff);
-      color: #04111f;
-      border: none;
-      border-radius: 12px;
-      padding: 11px 34px;
-      font-size: 16px;
-      font-weight: 900;
-      letter-spacing: 1.4px;
-      cursor: pointer;
-      box-shadow: 0 0 24px rgba(0, 229, 255, 0.45);
-      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      color: #04111f; border: none; border-radius: 12px; padding: 11px 34px;
+      font-size: 16px; font-weight: 900; letter-spacing: 1.4px; cursor: pointer;
+      box-shadow: 0 0 24px rgba(0, 229, 255, 0.5); transition: transform 0.12s ease, box-shadow 0.12s ease;
     }
-    .play-btn:hover { transform: scale(1.03); box-shadow: 0 0 30px rgba(0, 229, 255, 0.7); }
+    .play-btn:hover { transform: scale(1.03); box-shadow: 0 0 32px rgba(0, 229, 255, 0.75); }
     .play-btn:active { transform: scale(0.97); }
 
-    /* In-Game HUD */
+    /* HUD */
     .hud-top {
       position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
       display: flex; align-items: center; gap: 14px;
-      background: rgba(6, 12, 24, 0.72);
-      border: 1px solid rgba(255,255,255,0.12);
-      border-radius: 14px;
-      padding: 6px 18px;
-      backdrop-filter: blur(6px);
-      pointer-events: none;
-      z-index: 10;
+      background: rgba(6, 12, 24, 0.74); border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 14px; padding: 6px 18px; backdrop-filter: blur(6px);
+      pointer-events: none; z-index: 10;
     }
     .hud-hidden { opacity: 0; pointer-events: none !important; }
     .score-box { display: flex; flex-direction: column; align-items: center; min-width: 78px; }
     .score-label { font-size: 10px; letter-spacing: 1px; font-weight: 700; opacity: 0.85; }
     .score-val { font-size: 26px; font-weight: 900; line-height: 1.05; }
-    .alpha-col { color: var(--cyan); text-shadow: 0 0 12px rgba(0,229,255,0.5); }
-    .bravo-col { color: var(--pink); text-shadow: 0 0 12px rgba(255,42,109,0.5); }
+    .alpha-col { color: var(--cyan); text-shadow: 0 0 12px rgba(0,229,255,0.55); }
+    .bravo-col { color: var(--pink); text-shadow: 0 0 12px rgba(255,42,109,0.55); }
 
     .rally-pill {
       display: flex; flex-direction: column; align-items: center;
@@ -204,14 +163,14 @@
     .rally-pot { font-size: 16px; font-weight: 800; color: var(--gold); }
     .rally-sub { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.7px; }
 
-    .super-wrap { position: absolute; top: 12px; left: 16px; width: 140px; pointer-events: none; z-index: 10; }
+    .super-wrap { position: absolute; top: 12px; left: 16px; width: 145px; pointer-events: none; z-index: 10; }
     .super-label { font-size: 10px; font-weight: 800; letter-spacing: 1px; color: var(--gold); margin-bottom: 3px; }
     .super-bar-bg { width: 100%; height: 8px; background: rgba(255,255,255,0.12); border-radius: 6px; overflow: hidden; }
     .super-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #00e5ff, #ffd166, #ff6b00); transition: width 0.12s ease; }
 
     .hud-menu-btn {
       position: absolute; top: 12px; right: 16px; z-index: 15;
-      background: rgba(10, 18, 36, 0.75); color: #fff; border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(10, 18, 36, 0.78); color: #fff; border: 1px solid rgba(255,255,255,0.22);
       border-radius: 10px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
     }
     .hud-menu-btn:hover { border-color: var(--cyan); color: var(--cyan); }
@@ -221,27 +180,24 @@
       font-size: clamp(22px, 3.6vw, 42px); font-weight: 900; letter-spacing: 2px;
       text-transform: uppercase; text-align: center;
       pointer-events: none; opacity: 0; transition: opacity 0.18s ease, transform 0.18s ease;
-      text-shadow: 0 4px 24px rgba(0,0,0,0.85);
-      z-index: 12;
+      text-shadow: 0 4px 24px rgba(0,0,0,0.88); z-index: 12;
     }
     .center-banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 
-    /* Touch Controls */
     .touch-layer { position: absolute; inset: 0; pointer-events: none; z-index: 11; }
     .touch-layer.hidden { display: none; }
 
     .joystick-zone {
       position: absolute; left: 24px; bottom: 22px;
       width: 132px; height: 132px; border-radius: 50%;
-      background: rgba(0, 229, 255, 0.08);
-      border: 2px solid rgba(0, 229, 255, 0.35);
+      background: rgba(0, 229, 255, 0.08); border: 2px solid rgba(0, 229, 255, 0.35);
       pointer-events: auto; touch-action: none;
     }
     .joystick-knob {
       position: absolute; left: 50%; top: 50%;
       width: 54px; height: 54px; margin-left: -27px; margin-top: -27px; border-radius: 50%;
       background: radial-gradient(circle at 35% 35%, #7df5ff, #0099cc);
-      box-shadow: 0 0 18px rgba(0, 229, 255, 0.6); pointer-events: none;
+      box-shadow: 0 0 18px rgba(0, 229, 255, 0.65); pointer-events: none;
     }
 
     .action-pad { position: absolute; right: 20px; bottom: 18px; width: 210px; height: 155px; pointer-events: none; }
@@ -289,10 +245,11 @@
   <div class="emu-toolbar">
     <div class="emu-brand">
       <span>DISCMASTERS</span>
-      <span class="emu-badge">3D ARENA + POSTACIE</span>
+      <span class="emu-badge">BLOOM • PBR • 3D RIBBON</span>
     </div>
     <div class="emu-controls">
       <button id="btnOpenMenu" class="emu-btn">Menu</button>
+      <button id="btnBloom" class="emu-btn active">Bloom: ON</button>
       <button id="btnTouch" class="emu-btn active">Touch HUD: ON</button>
       <button id="btnSound" class="emu-btn active">Dźwięk: ON</button>
       <button id="btnFull" class="emu-btn">Pełny ekran</button>
@@ -307,7 +264,7 @@
         <div class="menu-card">
           <div class="menu-header">
             <div class="menu-title">DISCMASTERS</div>
-            <div class="menu-sub">Arcade 3D Disc Sports • Prototype</div>
+            <div class="menu-sub">Arcade 3D Disc Sports • HDR Bloom</div>
           </div>
 
           <div class="menu-grid">
@@ -330,7 +287,7 @@
               <div class="choice-row">
                 <button class="choice-btn selected" data-arena="neon">
                   <span class="choice-name">Neon Stadium</span>
-                  <span class="choice-desc">Cyber-hala + bandy HEX</span>
+                  <span class="choice-desc">Stadion + Jumbotron + HEX</span>
                 </button>
                 <button class="choice-btn" data-arena="rooftop">
                   <span class="choice-name">Sunset Rooftop</span>
@@ -365,7 +322,7 @@
 
           <div class="menu-footer">
             <div style="font-size: 11px; color: var(--muted);">
-              Szybki rzut zaraz po złapaniu = <strong style="color: var(--gold);">PERFECT!</strong> • 100% paska = <strong style="color: #ff8800;">SUPER THROW</strong>
+              Złoty pierścień pod stopami = okno <strong style="color: var(--gold);">PERFECT!</strong> • 100% paska = <strong style="color: #ff8800;">SUPER THROW</strong>
             </div>
             <button id="btnStartMatch" class="play-btn">GRAJ!</button>
           </div>
@@ -427,12 +384,16 @@
   </div>
 
   <script type="module">
-    import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+    import * as THREE from 'three';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
     import { createArenaManager } from './arenas.js';
     import { createCharacterRig } from './characters.js';
 
     // =========================================================================
-    // 1. MATCH CONFIG (1:1 parity with MatchConfig.cs)
+    // 1. MATCH CONFIG
     // =========================================================================
     const CFG = {
       dt: 1 / 60,
@@ -441,19 +402,15 @@
       moveSpeed: 9.2, carryMult: 0.72,
       slideSpeed: 16.5, slideDuration: 0.28, slideCooldown: 0.95,
       catchRadius: 1.65, slideCatchBonus: 0.65,
-      maxHold: 1.6, perfectWindow: 0.22,
+      maxHold: 1.6, perfectWindow: 0.24,
       baseThrowSpeed: 19.5, perfectMult: 1.28, superMult: 1.45,
       curveAccel: 22.0, lobDuration: 1.12, lobPeakH: 5.4, discH: 1.1,
       wallRetention: 0.94, pointsToWin: 50, basePts: 2, maxRallyBonus: 8, resetDelay: 1.45
     };
 
     const setup = {
-      p1Char: 'vex',
-      p2Char: 'kora',
-      arena: 'neon',
-      vsBot: true,
-      difficulty: 'medium', // easy | medium | pro
-      inMenu: true
+      p1Char: 'vex', p2Char: 'kora', arena: 'neon',
+      vsBot: true, difficulty: 'medium', inMenu: true, bloomEnabled: true
     };
 
     const BOT_TUNING = {
@@ -484,23 +441,39 @@
     }
 
     // =========================================================================
-    // 3. THREE.JS SCENE, ARENA MANAGER & CHARACTER RIGS
+    // 3. THREE.JS RENDERER + IBL REFLECTIONS + UNREAL BLOOM COMPOSER
     // =========================================================================
     const screenEl = document.getElementById('screen');
     const scene = new THREE.Scene();
 
-    const camera = new THREE.PerspectiveCamera(45, screenEl.clientWidth / screenEl.clientHeight, 0.1, 160);
+    const camera = new THREE.PerspectiveCamera(45, screenEl.clientWidth / screenEl.clientHeight, 0.1, 180);
     const baseCamPos = new THREE.Vector3(0, 16.5, -21.5);
     camera.position.copy(baseCamPos);
     camera.lookAt(0, 0, 1.5);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(screenEl.clientWidth, screenEl.clientHeight);
     renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.12;
     screenEl.insertBefore(renderer.domElement, screenEl.firstChild);
+
+    // Environment Reflections (IBL) for metallic armor & glossy court sheen
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+    // Post-processing UnrealBloomPass (Disc Jam signature neon glow!)
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(screenEl.clientWidth, screenEl.clientHeight),
+      0.52, // strength
+      0.42, // radius
+      0.74  // threshold (selective bloom on bright neons, disc, ribbon, visors)
+    );
+    composer.addPass(bloomPass);
 
     const arenaMgr = createArenaManager(scene, CFG);
     arenaMgr.buildArena(setup.arena);
@@ -519,24 +492,24 @@
       document.getElementById('bravoLabel').textContent = `${setup.p2Char.toUpperCase()} (${setup.vsBot ? 'BOT' : 'P2'})`;
     }
 
-    // Energy Disc + Shadow + Lob Reticle + Trail
+    // Energy Disc + Core + Glowing Rim
     const discGroup = new THREE.Group();
     const discCore = new THREE.Mesh(
-      new THREE.CylinderGeometry(CFG.discRadius * 1.15, CFG.discRadius * 1.15, 0.14, 24),
+      new THREE.CylinderGeometry(CFG.discRadius * 1.15, CFG.discRadius * 1.15, 0.14, 28),
       new THREE.MeshBasicMaterial({ color: 0xffe64d })
     );
     const discRim = new THREE.Mesh(
-      new THREE.TorusGeometry(CFG.discRadius * 1.18, 0.07, 10, 28),
+      new THREE.TorusGeometry(CFG.discRadius * 1.18, 0.08, 12, 32),
       new THREE.MeshBasicMaterial({ color: 0xffffff })
     );
     discRim.rotation.x = Math.PI / 2;
     discGroup.add(discCore, discRim);
-    const discLight = new THREE.PointLight(0xffe64d, 2.2, 9);
+    const discLight = new THREE.PointLight(0xffe64d, 3.0, 11);
     discGroup.add(discLight);
     scene.add(discGroup);
 
     const discShadow = new THREE.Mesh(
-      new THREE.CircleGeometry(CFG.discRadius * 1.2, 20),
+      new THREE.CircleGeometry(CFG.discRadius * 1.25, 22),
       new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45 })
     );
     discShadow.rotation.x = -Math.PI / 2;
@@ -544,38 +517,100 @@
     scene.add(discShadow);
 
     const lobReticle = new THREE.Mesh(
-      new THREE.RingGeometry(0.95, 1.25, 32),
-      new THREE.MeshBasicMaterial({ color: 0xffb703, side: THREE.DoubleSide, transparent: true, opacity: 0.88 })
+      new THREE.RingGeometry(0.95, 1.28, 32),
+      new THREE.MeshBasicMaterial({ color: 0xffd166, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
     );
     lobReticle.rotation.x = -Math.PI / 2;
     lobReticle.position.y = 0.05;
     lobReticle.visible = false;
     scene.add(lobReticle);
 
-    const trailPoints = [];
-    const trailGeo = new THREE.BufferGeometry();
-    const trailMat = new THREE.LineBasicMaterial({ color: 0xffe64d, transparent: true, opacity: 0.88 });
-    scene.add(new THREE.Line(trailGeo, trailMat));
+    // =========================================================================
+    // 4. TRUE 3D TAPERED PLASMA RIBBON TRAIL + SHOCKWAVE RINGS
+    // =========================================================================
+    const RIBBON_SEGMENTS = 26;
+    const ribbonHistory = [];
+    const ribbonPositions = new Float32Array(RIBBON_SEGMENTS * 2 * 3);
+    const ribbonGeo = new THREE.BufferGeometry();
+    ribbonGeo.setAttribute('position', new THREE.BufferAttribute(ribbonPositions, 3));
+    const ribbonIndices = [];
+    for (let i = 0; i < RIBBON_SEGMENTS - 1; i++) {
+      const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+      ribbonIndices.push(a, b, c, b, d, c);
+    }
+    ribbonGeo.setIndex(ribbonIndices);
+    const ribbonMat = new THREE.MeshBasicMaterial({
+      color: 0xffe64d, side: THREE.DoubleSide, transparent: true, opacity: 0.72,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const ribbonMesh = new THREE.Mesh(ribbonGeo, ribbonMat);
+    ribbonMesh.frustumCulled = false;
+    scene.add(ribbonMesh);
 
+    function updateRibbon(x, y, z, active) {
+      if (!active) {
+        ribbonHistory.length = 0;
+        ribbonMesh.visible = false;
+        return;
+      }
+      ribbonMesh.visible = true;
+      ribbonHistory.unshift({ x, y, z });
+      if (ribbonHistory.length > RIBBON_SEGMENTS) ribbonHistory.pop();
+
+      const pos = ribbonGeo.attributes.position.array;
+      for (let i = 0; i < RIBBON_SEGMENTS; i++) {
+        const pt = ribbonHistory[Math.min(i, ribbonHistory.length - 1)];
+        const prev = ribbonHistory[Math.max(0, Math.min(i - 1, ribbonHistory.length - 1))];
+        const next = ribbonHistory[Math.min(i + 1, ribbonHistory.length - 1)];
+        let tx = prev.x - next.x, tz = prev.z - next.z;
+        const len = Math.hypot(tx, tz) || 1;
+        // Perpendicular width in XZ plane, tapering from full disc width to 0 at tail
+        const halfWidth = (1 - i / (RIBBON_SEGMENTS - 1)) * 0.44;
+        const px = (-tz / len) * halfWidth;
+        const pz = (tx / len) * halfWidth;
+
+        const idx = i * 6;
+        pos[idx]     = pt.x + px; pos[idx + 1] = pt.y; pos[idx + 2] = pt.z + pz;
+        pos[idx + 3] = pt.x - px; pos[idx + 4] = pt.y; pos[idx + 5] = pt.z - pz;
+      }
+      ribbonGeo.attributes.position.needsUpdate = true;
+    }
+
+    // 3D Shockwave Rings
+    const shockwaves = [];
+    const waveGeo = new THREE.RingGeometry(0.4, 0.58, 32);
+    function spawnShockwave(x, y, z, color, vertical = false, maxScale = 3.2) {
+      const mat = new THREE.MeshBasicMaterial({
+        color, side: THREE.DoubleSide, transparent: true, opacity: 0.92,
+        blending: THREE.AdditiveBlending, depthWrite: false
+      });
+      const m = new THREE.Mesh(waveGeo, mat);
+      m.position.set(-x, y, z);
+      if (vertical) m.rotation.y = Math.PI / 2;
+      else m.rotation.x = -Math.PI / 2;
+      scene.add(m);
+      shockwaves.push({ mesh: m, life: 0.34, maxLife: 0.34, maxScale });
+    }
+
+    // Sparks
     const sparks = [];
     const sparkGeo = new THREE.SphereGeometry(0.11, 6, 6);
-    function spawnSparks(x, y, z, color, count = 10) {
+    function spawnSparks(x, y, z, color, count = 12) {
       for (let i = 0; i < count; i++) {
         const m = new THREE.Mesh(sparkGeo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1 }));
         m.position.set(-x, y, z);
         const ang = Math.random() * Math.PI * 2;
-        const spd = 3 + Math.random() * 7;
+        const spd = 3.5 + Math.random() * 8;
         scene.add(m);
-        sparks.push({ mesh: m, vx: Math.cos(ang) * spd, vy: 2 + Math.random() * 5, vz: Math.sin(ang) * spd, life: 0.35 + Math.random() * 0.25 });
+        sparks.push({ mesh: m, vx: Math.cos(ang) * spd, vy: 2 + Math.random() * 5.5, vz: Math.sin(ang) * spd, life: 0.35 + Math.random() * 0.25 });
       }
     }
 
     // =========================================================================
-    // 4. SIMULATION STATE
+    // 5. SIMULATION STATE
     // =========================================================================
     const sim = {
-      phase: 'serve',
-      phaseTimer: 0,
+      phase: 'serve', phaseTimer: 0,
       scoreA: 0, scoreB: 0, rally: 0, servingTeam: 0, tick: 0,
       players: [
         { idx: 0, team: 0, x: 0, z: -7.5, vx: 0, vz: 0, fx: 0, fz: 1, sliding: false, slideT: 0, slideCd: 0, sdx: 0, sdz: 1, holdT: 0, superCharge: 0, prevThrow: false, prevLob: false, prevSlide: false },
@@ -616,7 +651,7 @@
         isLob: false, lobT: 0, lobSx: 0, lobSz: 0, lobTx: 0, lobTz: 0,
         isPerfect: false, isSuper: false, rot: 0
       };
-      trailPoints.length = 0;
+      ribbonHistory.length = 0;
       if (!setup.inMenu) {
         showBanner(team === 0 ? 'TWÓJ SERWIS!' : (setup.vsBot ? 'SERWIS BOTA' : 'SERWIS P2'), team === 0 ? '#00e5ff' : '#ff2a6d', 900);
       }
@@ -636,13 +671,11 @@
       ['hudTop', 'superWrap', 'hudMenuBtn', 'touchLayer'].forEach(id => {
         document.getElementById(id).classList.toggle('hud-hidden', visible);
       });
-      if (!visible) {
-        resetMatch();
-      }
+      if (!visible) resetMatch();
     }
 
     // =========================================================================
-    // 5. MENU & TOOLBAR WIRING
+    // 6. MENU & TOOLBAR WIRING
     // =========================================================================
     document.querySelectorAll('[data-char]').forEach(btn => {
       btn.onclick = () => {
@@ -652,6 +685,7 @@
         setup.p1Char = btn.dataset.char;
         setup.p2Char = setup.p1Char === 'vex' ? 'kora' : 'vex';
         rebuildCharacters();
+        updateHud();
       };
     });
 
@@ -685,6 +719,11 @@
     document.getElementById('hudMenuBtn').onclick = () => setMenuVisible(true);
     document.getElementById('btnReset').onclick = () => { if (!setup.inMenu) resetMatch(); };
 
+    document.getElementById('btnBloom').onclick = e => {
+      setup.bloomEnabled = !setup.bloomEnabled;
+      e.target.classList.toggle('active', setup.bloomEnabled);
+      e.target.textContent = `Bloom: ${setup.bloomEnabled ? 'ON' : 'OFF'}`;
+    };
     document.getElementById('btnTouch').onclick = e => {
       const layer = document.getElementById('touchLayer');
       layer.classList.toggle('hidden');
@@ -705,7 +744,7 @@
     };
 
     // =========================================================================
-    // 6. INPUT HANDLING
+    // 7. INPUT HANDLING
     // =========================================================================
     const keys = new Set();
     window.addEventListener('keydown', e => { keys.add(e.code); if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault(); });
@@ -768,10 +807,7 @@
           return {
             moveX: -aim, moveZ: 0.2,
             throw: !doLob && me.holdT > (sim.phase === 'serve' ? 0.52 : tune.holdDelay),
-            lob: doLob,
-            slide: false,
-            curveL: aim > 0.22,
-            curveR: aim < -0.22
+            lob: doLob, slide: false, curveL: aim > 0.22, curveR: aim < -0.22
           };
         }
         const tx = d.isLob ? d.lobTx : (d.lastTeam === 0 ? clamp(d.x + d.vx * 0.16, -CFG.halfW + 1, CFG.halfW - 1) : 0);
@@ -797,7 +833,7 @@
     }
 
     // =========================================================================
-    // 7. SIMULATION STEP (60 Hz)
+    // 8. SIMULATION STEP (60 Hz)
     // =========================================================================
     let camShake = 0;
 
@@ -829,7 +865,8 @@
           p.sliding = true; p.slideT = CFG.slideDuration; p.slideCd = CFG.slideCooldown;
           p.sdx = mLen > 0.15 ? mx : p.fx; p.sdz = mLen > 0.15 ? mz : p.fz;
           playTone(220, 95, 0.14, 'sawtooth', 0.08);
-          spawnSparks(p.x, 0.25, p.z, p.team === 0 ? 0x00e5ff : 0xff2a6d, 8);
+          spawnSparks(p.x, 0.25, p.z, p.team === 0 ? 0x00e5ff : 0xff2a6d, 10);
+          spawnShockwave(p.x, 0.08, p.z, p.team === 0 ? 0x00e5ff : 0xff2a6d, false, 2.2);
         }
 
         if (p.sliding) {
@@ -872,6 +909,7 @@
           d.spin = 0; d.isPerfect = false; d.isSuper = false;
           sim.phase = 'live';
           playerRigs[h.idx]?.triggerThrow(true);
+          spawnShockwave(h.x, 1.0, h.z, 0x64ffda, false, 2.4);
           playTone(320, 680, 0.22, 'sine', 0.12);
           showBanner('LOB!', '#ffd166', 650);
         } else if (throwTrig) {
@@ -899,9 +937,20 @@
           sim.phase = 'live';
           playerRigs[h.idx]?.triggerThrow(false);
 
-          if (isSuper) { playTone(180, 920, 0.26, 'sawtooth', 0.18); camShake = 0.45; showBanner('SUPER THROW!!', '#ff9900', 850); }
-          else if (isPerfect) { playTone(460, 880, 0.16, 'triangle', 0.16); camShake = 0.22; showBanner('PERFECT!', '#ffd166', 650); }
-          else { playTone(300, 170, 0.12, 'triangle', 0.12); }
+          if (isSuper) {
+            playTone(180, 920, 0.26, 'sawtooth', 0.18);
+            camShake = 0.48;
+            spawnShockwave(h.x, 1.1, h.z, 0xff5500, false, 4.5);
+            spawnSparks(h.x, 1.1, h.z, 0xff8800, 18);
+            showBanner('SUPER THROW!!', '#ff9900', 850);
+          } else if (isPerfect) {
+            playTone(460, 880, 0.16, 'triangle', 0.16);
+            camShake = 0.24;
+            spawnShockwave(h.x, 1.1, h.z, 0xffd166, false, 3.2);
+            showBanner('PERFECT!', '#ffd166', 650);
+          } else {
+            playTone(300, 170, 0.12, 'triangle', 0.12);
+          }
           updateHud();
         }
       } else {
@@ -934,8 +983,9 @@
             d.vx = -Math.sign(d.x) * Math.abs(d.vx) * CFG.wallRetention;
             d.spin *= -0.55;
             playTone(540, 290, 0.09, 'square', 0.1);
-            spawnSparks(d.x, d.h, d.z, 0x00e5ff, 12);
-            camShake = Math.max(camShake, 0.14);
+            spawnSparks(d.x, d.h, d.z, 0x00e5ff, 14);
+            spawnShockwave(d.x, d.h, d.z, 0x00e5ff, true, 3.0);
+            camShake = Math.max(camShake, 0.16);
           }
 
           if (d.z > CFG.halfL + CFG.discRadius) { awardPoint(0, 'GOL!'); return; }
@@ -952,8 +1002,9 @@
               p.superCharge = Math.min(100, p.superCharge + (d.isPerfect ? 28 : 20));
               sim.rally++;
               playerRigs[p.idx]?.triggerCatch();
+              spawnShockwave(p.x, 1.0, p.z, p.team === 0 ? 0x00e5ff : 0xff2a6d, false, 2.4);
               playTone(620, 820, 0.08, 'sine', 0.13);
-              spawnSparks(p.x, 1.1, p.z, p.team === 0 ? 0x00e5ff : 0xff2a6d, 10);
+              spawnSparks(p.x, 1.1, p.z, p.team === 0 ? 0x00e5ff : 0xff2a6d, 12);
               updateHud();
               break;
             }
@@ -974,23 +1025,26 @@
       else sim.scoreB += pts;
 
       playerRigs[scorerTeam]?.triggerCelebrate();
+      arenaMgr.triggerGoalFlash();
       playTone(scorerTeam === 0 ? 440 : 220, scorerTeam === 0 ? 880 : 110, 0.35, 'triangle', 0.18);
-      spawnSparks(sim.disc.x, 1.0, clamp(sim.disc.z, -CFG.halfL, CFG.halfL), scorerTeam === 0 ? 0x00e5ff : 0xff2a6d, 24);
-      camShake = 0.5;
+      spawnSparks(sim.disc.x, 1.0, clamp(sim.disc.z, -CFG.halfL, CFG.halfL), scorerTeam === 0 ? 0x00e5ff : 0xff2a6d, 28);
+      spawnShockwave(sim.disc.x, 1.0, clamp(sim.disc.z, -CFG.halfL, CFG.halfL), scorerTeam === 0 ? 0x00e5ff : 0xff2a6d, false, 5.2);
+      camShake = 0.55;
 
       if (sim.scoreA >= CFG.pointsToWin || sim.scoreB >= CFG.pointsToWin) {
         sim.phase = 'over';
         showBanner(scorerTeam === 0 ? 'ZWYCIĘSTWO!' : 'PRZEGRANA!', scorerTeam === 0 ? '#00e5ff' : '#ff2a6d', 4000);
+        updateHud(scorerTeam === 0 ? 'ZWYCIĘSTWO!' : 'KONIEC MECZU');
       } else {
         sim.phase = 'scored';
         sim.phaseTimer = CFG.resetDelay;
         sim.servingTeam = scorerTeam === 0 ? 1 : 0;
         showBanner(`${reason} +${pts} PKT`, scorerTeam === 0 ? '#00e5ff' : '#ff2a6d', 1200);
+        updateHud(`${reason} +${pts}`);
       }
-      updateHud();
     }
 
-    function updateHud() {
+    function updateHud(jumboFlash = '') {
       document.getElementById('scoreAlpha').textContent = sim.scoreA;
       document.getElementById('scoreBravo').textContent = sim.scoreB;
       document.getElementById('rallyPot').textContent = `+${currentPot()} PKT`;
@@ -998,16 +1052,19 @@
       const sc = Math.round(sim.players[0].superCharge);
       document.getElementById('superLabel').textContent = sc >= 100 ? 'SUPER GOTOWY!' : `SUPER ${sc}%`;
       document.getElementById('superFill').style.width = `${sc}%`;
+      arenaMgr.updateJumbotron(sim.scoreA, sim.scoreB, currentPot(), setup.p1Char.toUpperCase(), setup.p2Char.toUpperCase(), jumboFlash);
     }
 
     // =========================================================================
-    // 8. RENDER & ANIMATION LOOP
+    // 9. RENDER & ANIMATION LOOP
     // =========================================================================
     const resize = () => {
       const w = screenEl.clientWidth, h = screenEl.clientHeight;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      composer.setSize(w, h);
+      bloomPass.setSize(w, h);
     };
     window.addEventListener('resize', resize);
 
@@ -1023,22 +1080,22 @@
       acc += frameDt;
       while (acc >= CFG.dt) { stepSim(); acc -= CFG.dt; }
 
-      // Sync articulated character rigs & animations
+      arenaMgr.update(frameDt, tSec);
+
       for (let i = 0; i < 2; i++) {
         const p = sim.players[i];
         const rig = playerRigs[i];
         if (!rig) continue;
+        const holding = sim.disc.held && sim.disc.holder === p.idx;
         rig.root.position.set(-p.x, 0, p.z);
         rig.root.rotation.y = Math.atan2(-p.fx, p.fz);
         rig.update(frameDt, {
-          vx: p.vx, vz: p.vz,
-          holding: sim.disc.held && sim.disc.holder === p.idx,
-          sliding: p.sliding,
+          vx: p.vx, vz: p.vz, holding, sliding: p.sliding,
+          perfectActive: holding && sim.phase === 'live' && p.holdT <= CFG.perfectWindow,
           time: tSec
         });
       }
 
-      // Sync Disc
       const d = sim.disc;
       discGroup.position.set(-d.x, d.h, d.z);
       discGroup.rotation.y = d.rot;
@@ -1046,26 +1103,33 @@
       const shScale = Math.max(0.45, 1.15 - d.h * 0.1);
       discShadow.scale.set(shScale, shScale, 1);
 
-      const discCol = d.isSuper ? 0xff5500 : (d.isPerfect ? 0xffb703 : (d.isLob ? 0x64ffda : 0xffe64d));
+      const discCol = d.isSuper ? 0xff4500 : (d.isPerfect ? 0xffb703 : (d.isLob ? 0x56ffe0 : 0xffe64d));
       discCore.material.color.setHex(discCol);
       discLight.color.setHex(discCol);
-      trailMat.color.setHex(discCol);
+      ribbonMat.color.setHex(discCol);
+      updateRibbon(-d.x, d.h, d.z, !d.held);
 
       lobReticle.visible = d.isLob;
       if (d.isLob) {
         lobReticle.position.set(-d.lobTx, 0.05, d.lobTz);
-        const pulse = 1 + Math.sin(now * 0.015) * 0.12;
+        const pulse = 1 + Math.sin(now * 0.015) * 0.14;
         lobReticle.scale.set(pulse, pulse, 1);
       }
 
-      if (!d.held) {
-        trailPoints.push(new THREE.Vector3(-d.x, d.h, d.z));
-        if (trailPoints.length > 22) trailPoints.shift();
-      } else {
-        trailPoints.length = 0;
+      // Shockwaves update
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const w = shockwaves[i];
+        w.life -= frameDt;
+        if (w.life <= 0) { scene.remove(w.mesh); shockwaves.splice(i, 1); }
+        else {
+          const p = 1 - w.life / w.maxLife;
+          const sc = 0.6 + p * w.maxScale;
+          w.mesh.scale.set(sc, sc, 1);
+          w.mesh.material.opacity = (1 - p) * 0.85;
+        }
       }
-      trailGeo.setFromPoints(trailPoints);
 
+      // Sparks update
       for (let i = sparks.length - 1; i >= 0; i--) {
         const s = sparks[i];
         s.life -= frameDt;
@@ -1079,10 +1143,9 @@
         }
       }
 
-      // Camera: gentle showcase orbit while in Main Menu, crisp gameplay camera during match
       if (setup.inMenu) {
         camera.position.set(Math.sin(tSec * 0.25) * 14, 13.5, -18.5 + Math.cos(tSec * 0.25) * 3);
-        camera.lookAt(0, 1.2, 0);
+        camera.lookAt(0, 1.4, 1);
       } else {
         if (camShake > 0) camShake = Math.max(0, camShake - frameDt * 2.4);
         camera.position.set(
@@ -1093,7 +1156,8 @@
         camera.lookAt(-d.x * 0.08, 0, 1.5);
       }
 
-      renderer.render(scene, camera);
+      if (setup.bloomEnabled) composer.render();
+      else renderer.render(scene, camera);
     }
 
     rebuildCharacters();
